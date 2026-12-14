@@ -380,7 +380,8 @@
           : '';
 
         const lang = selLang.value;
-        const dgUrl = `wss://https://deepgram.com{lang}&smart_format=true`;
+        const dgHost = "https://deepgram.com";
+        const dgUrl = "wss://" + dgHost + "/v1/listen?model=nova-3&language=" + lang + "&smart_format=true";
 
         dgSocket = new WebSocket(dgUrl, ['token', dgKey]);
 
@@ -420,8 +421,11 @@
           stopListening();
         };
 
-        dgSocket.onclose = () => {
-          if (isListening) stopListening();
+        dgSocket.onclose = (event) => {
+          if (isListening) {
+            statusBar.textContent = "Disconnected (" + event.code + "). Check API key or internet.";
+            stopListening(true);
+          }
         };
 
       } catch (err) {
@@ -430,11 +434,13 @@
       }
     }
 
-    function stopListening() {
+    function stopListening(keepStatus = false) {
       isListening = false;
       btnListen.textContent = "Start Listening";
       btnListen.classList.remove('listening');
-      statusBar.textContent = "Stopped listening.";
+      if (!keepStatus) {
+        statusBar.textContent = "Stopped listening.";
+      }
       releaseWakeLock();
 
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
@@ -458,8 +464,11 @@
 
       const prompt = `You are a live church scripture detector. Analyze this live transcript snippet: "${contextText}". If a Bible verse is explicitly mentioned or clearly quoted, return ONLY valid JSON with keys "found" (boolean), "ref" (string, e.g. "John 3:16"), and "text" (string, exact scripture text in ${version} translation). If no scripture is referenced, return {"found": false}. Do not use markdown formatting.`;
 
+      const gemHost = "https://googleapis.com";
+      const gemUrl = "https://" + gemHost + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + geminiKey;
+
       try {
-        const res = await fetch(`https://googleapis.com{geminiKey}`, {
+        const res = await fetch(gemUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -488,5 +497,5 @@
     }
   </script>
 </body>
-  </html>
+</html>
   
