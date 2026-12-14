@@ -1,452 +1,492 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>ScriptureAI — Live Rolling Context Projection</title>
-<style>
-  body {
-    margin: 0;
-    padding: 0;
-    background: #00b140;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    height: 100vh;
-  }
-  #scripture-box {
-    background: rgba(10, 15, 28, 0.94);
-    border-left: 8px solid #f59e0b;
-    color: #ffffff;
-    padding: 28px 40px;
-    margin: 40px;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-    opacity: 0;
-    transform: translateY(20px);
-    transition: all 0.25s ease;
-  }
-  #scripture-box.visible {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  #reference {
-    font-size: 32px;
-    font-weight: 700;
-    color: #fbbf24;
-    margin-bottom: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  #verse-text {
-    font-size: 38px;
-    line-height: 1.35;
-    font-weight: 500;
-  }
-  #operator-bar {
-    background: #111827;
-    color: #e5e7eb;
-    padding: 10px 16px;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 13px;
-    z-index: 100;
-  }
-  button {
-    background: #374151;
-    color: white;
-    border: none;
-    padding: 7px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-  }
-  button.active { background: #d97706; }
-  button.mic-on { background: #059669; }
-  button.lang-btn { background: #2563eb; }
-  button.mode-auto { background: #7c3aed; }
-  button.push-btn { background: #10b981; color: #064e3b; }
-  button.keys-btn { background: #4b5563; }
-  button.clear { background: #dc2626; margin-left: auto; }
-  #transcript-preview {
-    color: #93c5fd;
-    font-style: italic;
-    max-width: 360px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #keys-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    z-index: 200;
-    justify-content: center;
-    align-items: center;
-  }
-  .modal-card {
-    background: #1f2937;
-    color: #f9fafb;
-    padding: 24px;
-    border-radius: 12px;
-    width: 420px;
-    max-width: 92%;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
-  }
-  .modal-card label { font-size: 12px; color: #9ca3af; font-weight: 600; }
-  .modal-card input {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 6px;
-    border: 1px solid #374151;
-    background: #111827;
-    color: #fff;
-    margin-top: 4px;
-    box-sizing: border-box;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ScriptureAI — Live Rolling Context Projection</title>
+  <style>
+    :root {
+      --bg-color: #090a0f;
+      --panel-bg: #151822;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+
+    #ref-display {
+      font-size: clamp(1.2rem, 4.5vw, 2.75rem);
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    #verse-display {
+      font-size: clamp(1.4rem, 5.5vw, 3.75rem);
+      line-height: 1.4;
+      max-width: 1100px;
+      font-weight: 500;
+      word-wrap: break-word;
+    }
+
+    .transcript-bar {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 0.6rem 1rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .controls {
+      background: var(--panel-bg);
+      padding: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    button, select {
+      min-height: 44px;
+      padding: 0 0.85rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #1e2230;
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    #btn-listen {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    #btn-listen.listening {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    #btn-clear {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 1.25rem;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .modal h3 {
+      font-size: 1.1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .field input {
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #0d0f17;
+      color: #fff;
+      font-size: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    #btn-save-keys {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  </style>
 </head>
 <body>
 
-  <div id="scripture-box">
-    <div id="reference">JOHN 3:16 (NKJV)</div>
-    <div id="verse-text">For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.</div>
-  </div>
+  <main class="stage" id="stage">
+    <div id="ref-display">JOHN 3:16 (NKJV)</div>
+    <div id="verse-display">For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.</div>
+  </main>
 
-  <div id="operator-bar">
-    <button id="mic-btn" onclick="toggleMic()">Start Listening</button>
-    <button id="lang-btn" class="lang-btn" onclick="toggleLanguage()">Mic: EN</button>
-    <button id="mode-btn" class="mode-auto" onclick="toggleMode()">Mode: AUTO</button>
-    <button id="push-btn" class="push-btn" onclick="pushPending()" style="display:none;">Project Pending</button>
-    <span>Ver:</span>
-    <button onclick="setVersion('NKJV')" id="btn-NKJV" class="active">NKJV</button>
-    <button onclick="setVersion('KJV')" id="btn-KJV">KJV</button>
-    <button onclick="setVersion('NIV')" id="btn-NIV">NIV</button>
-    <button onclick="setVersion('RUS')" id="btn-RUS">RUS</button>
-    <span id="transcript-preview">Click "Start Listening" to begin...</span>
-    <button class="keys-btn" onclick="openKeysModal()">API Keys</button>
-    <button class="clear" onclick="clearScreen()">CLEAR (ESC)</button>
-  </div>
+  <div class="transcript-bar" id="status-bar">Click "Start Listening" to begin...</div>
 
-  <div id="keys-modal">
-    <div class="modal-card">
-      <h3 style="margin:0 0 4px 0;">API Keys (Saved Locally in Browser)</h3>
-      <div>
-        <label>Deepgram API Key (Nova-3 Speech)</label>
-        <input type="password" id="input-dg-key" placeholder="Paste Deepgram Key..." />
+  <footer class="controls">
+    <button id="btn-listen">Start Listening</button>
+
+    <div class="control-group">
+      <label for="sel-lang">Mic:</label>
+      <select id="sel-lang">
+        <option value="en">EN</option>
+        <option value="ru">RU</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="sel-mode">Mode:</label>
+      <select id="sel-mode">
+        <option value="AUTO">AUTO</option>
+        <option value="MANUAL">MANUAL</option>
+      </select>
+    </div>
+
+    <button id="btn-project" style="display:none;">Project Pending</button>
+
+    <div class="control-group">
+      <label for="sel-ver">Ver:</label>
+      <select id="sel-ver">
+        <option value="NKJV">NKJV</option>
+        <option value="KJV">KJV</option>
+        <option value="NIV">NIV</option>
+        <option value="RUS">RUS</option>
+      </select>
+    </div>
+
+    <button id="btn-keys">API Keys</button>
+    <button id="btn-clear">CLEAR (ESC)</button>
+  </footer>
+
+  <div class="modal-backdrop" id="keys-modal">
+    <div class="modal">
+      <h3>API Keys (Saved Locally in Browser)</h3>
+      <div class="field">
+        <label for="input-dg">Deepgram API Key (Nova-3 Speech)</label>
+        <input type="password" id="input-dg" placeholder="Enter Deepgram API Key">
       </div>
-      <div>
-        <label>Google Gemini API Key</label>
-        <input type="password" id="input-gemini-key" placeholder="AIzaSy..." />
+      <div class="field">
+        <label for="input-gemini">Google Gemini API Key</label>
+        <input type="password" id="input-gemini" placeholder="Enter Gemini API Key">
       </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
-        <button onclick="closeKeysModal()">Cancel</button>
-        <button class="mic-on" onclick="saveKeys()">Save Keys</button>
+      <div class="modal-actions">
+        <button id="btn-cancel-keys">Cancel</button>
+        <button id="btn-save-keys">Save Keys</button>
       </div>
     </div>
   </div>
-<script>
-  let DEEPGRAM_API_KEY = localStorage.getItem("dg_key") || "YOUR_DEEPGRAM_API_KEY";
-  let GEMINI_API_KEY = localStorage.getItem("gemini_key") || "YOUR_GEMINI_API_KEY";
+    <script>
+    let isListening = false;
+    let mediaRecorder = null;
+    let dgSocket = null;
+    let audioStream = null;
+    let wakeLock = null;
+    let transcriptBuffer = "";
+    let lastCheckedText = "";
+    let pendingVerse = null;
+    let currentRef = "John 3:16";
 
-  const DG_HOST = ["api", "deepgram", "com"].join(".");
-  const GEMINI_HOST = ["generativelanguage", "googleapis", "com"].join(".");
+    const refDisplay = document.getElementById('ref-display');
+    const verseDisplay = document.getElementById('verse-display');
+    const statusBar = document.getElementById('status-bar');
+    const btnListen = document.getElementById('btn-listen');
+    const btnClear = document.getElementById('btn-clear');
+    const btnProject = document.getElementById('btn-project');
+    const selLang = document.getElementById('sel-lang');
+    const selMode = document.getElementById('sel-mode');
+    const selVer = document.getElementById('sel-ver');
 
-  let currentVerseData = null;
-  let pendingVerseData = null;
-  let activeVersion = "NKJV";
-  let currentLang = "en";
-  let autoProject = true;
-  let isListening = false;
-  let lastQuery = "";
-  let lastApiCallTime = 0;
-  let inFlight = false;
+    const keysModal = document.getElementById('keys-modal');
+    const inputDg = document.getElementById('input-dg');
+    const inputGemini = document.getElementById('input-gemini');
 
-  let finalizedHistory = new Array();
-  let lastSpeechTimestamp = Date.now();
-  const MAX_BUFFER_WORDS = 35;
+    function loadKeys() {
+      inputDg.value = localStorage.getItem('scriptureai_dg_key') || '';
+      inputGemini.value = localStorage.getItem('scriptureai_gemini_key') || '';
+    }
+    loadKeys();
 
-  let dgSocket = null;
-  let mediaRecorder = null;
-  let micStream = null;
+    document.getElementById('btn-keys').addEventListener('click', () => {
+      loadKeys();
+      keysModal.classList.add('open');
+    });
 
-  const statusText = document.getElementById("transcript-preview");
+    document.getElementById('btn-cancel-keys').addEventListener('click', () => {
+      keysModal.classList.remove('open');
+    });
 
-  function openKeysModal() {
-    document.getElementById("input-dg-key").value = DEEPGRAM_API_KEY.startsWith("YOUR_") ? "" : DEEPGRAM_API_KEY;
-    document.getElementById("input-gemini-key").value = GEMINI_API_KEY.startsWith("YOUR_") ? "" : GEMINI_API_KEY;
-    document.getElementById("keys-modal").style.display = "flex";
-  }
+    document.getElementById('btn-save-keys').addEventListener('click', () => {
+      localStorage.setItem('scriptureai_dg_key', inputDg.value.trim());
+      localStorage.setItem('scriptureai_gemini_key', inputGemini.value.trim());
+      keysModal.classList.remove('open');
+      statusBar.textContent = "API keys saved locally.";
+    });
 
-  function closeKeysModal() {
-    document.getElementById("keys-modal").style.display = "none";
-  }
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (err) {
+          console.warn('Wake Lock error:', err);
+        }
+      }
+    }
 
-  function saveKeys() {
-    const dg = document.getElementById("input-dg-key").value.trim();
-    const gem = document.getElementById("input-gemini-key").value.trim();
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release();
+        wakeLock = null;
+      }
+    }
 
-    if (dg) { DEEPGRAM_API_KEY = dg; localStorage.setItem("dg_key", dg); }
-    if (gem) { GEMINI_API_KEY = gem; localStorage.setItem("gemini_key", gem); }
+    function clearProjection() {
+      refDisplay.textContent = "";
+      verseDisplay.textContent = "";
+      pendingVerse = null;
+      btnProject.style.display = "none";
+    }
 
-    closeKeysModal();
-    statusText.style.color = "#34d399";
-    statusText.innerText = "API Keys saved locally in browser!";
-  }
+    btnClear.addEventListener('click', clearProjection);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') clearProjection();
+    });
 
-  async function toggleMic() {
-    const btn = document.getElementById("mic-btn");
-    if (!isListening) {
-      if (!DEEPGRAM_API_KEY || DEEPGRAM_API_KEY.startsWith("YOUR_")) {
-        statusText.style.color = "#f87171";
-        statusText.innerText = "Click 'API Keys' to paste your Deepgram Key!";
-        openKeysModal();
+    btnProject.addEventListener('click', () => {
+      if (pendingVerse) {
+        displayScripture(pendingVerse.ref, pendingVerse.text, selVer.value);
+        pendingVerse = null;
+        btnProject.style.display = "none";
+      }
+    });
+
+    selVer.addEventListener('change', () => {
+      if (currentRef) {
+        detectAndFetchScripture(`Show ${currentRef}`, true);
+      }
+    });
+
+    function displayScripture(ref, text, version) {
+      currentRef = ref;
+      refDisplay.textContent = `${ref} (${version})`;
+      verseDisplay.textContent = text;
+    }
+
+    btnListen.addEventListener('click', async () => {
+      if (isListening) {
+        stopListening();
+      } else {
+        await startListening();
+      }
+    });
+
+    async function startListening() {
+      const dgKey = localStorage.getItem('scriptureai_dg_key');
+      const geminiKey = localStorage.getItem('scriptureai_gemini_key');
+
+      if (!dgKey || !geminiKey) {
+        statusBar.textContent = "Please enter both Deepgram and Gemini API keys first.";
+        keysModal.classList.add('open');
         return;
       }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusBar.textContent = "Microphone blocked. Ensure page is loaded over HTTPS.";
+        return;
+      }
+
       try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const keyterms = "&keyterm=transgressions&keyterm=iniquities&keyterm=righteousness&keyterm=sanctification&keyterm=Romans&keyterm=Ephesians&keyterm=Corinthians&keyterm=Psalms";
-        const dgUrl = `wss://${DG_HOST}/v1/listen?model=nova-3&language=${currentLang}&smart_format=false&interim_results=true&endpointing=300${currentLang === "en" ? keyterms : ""}`;
-        dgSocket = new WebSocket(dgUrl, ["token", DEEPGRAM_API_KEY]);
+        statusBar.textContent = "Requesting microphone access...";
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+          ? 'audio/mp4'
+          : '';
+
+        const lang = selLang.value;
+        const dgUrl = `wss://https://deepgram.com{lang}&smart_format=true`;
+
+        dgSocket = new WebSocket(dgUrl, ['token', dgKey]);
 
         dgSocket.onopen = () => {
-          statusText.style.color = "#34d399";
-          statusText.innerText = "Nova-3 + Gemini Rolling Context Live!";
-          mediaRecorder = new MediaRecorder(micStream, { mimeType: "audio/webm" });
+          isListening = true;
+          btnListen.textContent = "Stop Listening";
+          btnListen.classList.add('listening');
+          statusBar.textContent = "Listening live...";
+          requestWakeLock();
+
+          mediaRecorder = mimeType
+            ? new MediaRecorder(audioStream, { mimeType })
+            : new MediaRecorder(audioStream);
+
           mediaRecorder.ondataavailable = (event) => {
-            if (event.data.size > 0 && dgSocket && dgSocket.readyState === 1) {
+            if (event.data.size > 0 && dgSocket.readyState === WebSocket.OPEN) {
               dgSocket.send(event.data);
             }
           };
-          mediaRecorder.start(120);
+
+          mediaRecorder.start(250);
         };
 
         dgSocket.onmessage = (message) => {
           const data = JSON.parse(message.data);
-          const alt = data.channel && data.channel.alternatives && data.channel.alternatives.at(0);
-          const transcript = alt ? alt.transcript : "";
-          const cleanChunk = transcript.trim();
-          if (!cleanChunk) return;
-
-          const now = Date.now();
-          if (now - lastSpeechTimestamp > 12000) {
-            finalizedHistory = new Array();
-          }
-          lastSpeechTimestamp = now;
-
-          const isFinal = data.is_final === true;
-          if (isFinal) {
-            finalizedHistory.push(cleanChunk);
-            let combinedWords = finalizedHistory.join(" ").split(/\s+/);
-            if (combinedWords.length > MAX_BUFFER_WORDS) {
-              combinedWords = combinedWords.slice(-MAX_BUFFER_WORDS);
-              finalizedHistory = new Array(combinedWords.join(" "));
-            }
-          }
-
-          const fullContext = isFinal
-            ? finalizedHistory.join(" ")
-            : finalizedHistory.concat(cleanChunk).join(" ").trim();
-
-          statusText.style.color = "#93c5fd";
-          statusText.innerText = fullContext;
-
-          const words = fullContext.split(/\s+/);
-          // 2200ms pacing keeps a single Gemini Free Tier key safely below 15 RPM
-          if (!inFlight && fullContext !== lastQuery && words.length >= 4 && (now - lastApiCallTime) >= 2200) {
-            lastQuery = fullContext;
-            lastApiCallTime = now;
-            detectScripture(fullContext);
+          const transcript = data.channel?.alternatives?.[0]?.transcript;
+          if (transcript && data.is_final) {
+            transcriptBuffer = (transcriptBuffer + " " + transcript).slice(-400);
+            statusBar.textContent = transcriptBuffer;
+            detectAndFetchScripture(transcriptBuffer, false);
           }
         };
 
-        dgSocket.onerror = () => {
-          statusText.style.color = "#f87171";
-          statusText.innerText = "Deepgram connection error.";
+        dgSocket.onerror = (err) => {
+          console.error("Deepgram error:", err);
+          statusBar.textContent = "Deepgram connection error. Check API key.";
+          stopListening();
         };
 
         dgSocket.onclose = () => {
-          if (isListening) stopEverything();
+          if (isListening) stopListening();
         };
 
-        isListening = true;
-        btn.innerText = "Listening (Nova-3)";
-        btn.classList.add("mic-on");
-      } catch (e) {
-        statusText.style.color = "#f87171";
-        statusText.innerText = "Mic Blocked: " + e.message;
+      } catch (err) {
+        console.error(err);
+        statusBar.textContent = "Mic error: " + err.message;
       }
-    } else {
-      stopEverything();
-    }
-  }
-
-  function stopEverything() {
-    isListening = false;
-    finalizedHistory = new Array();
-    const btn = document.getElementById("mic-btn");
-    btn.innerText = "Start Listening";
-    btn.classList.remove("mic-on");
-    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-    if (micStream) micStream.getTracks().forEach(t => t.stop());
-    if (dgSocket) dgSocket.close();
-    statusText.innerText = "Mic stopped.";
-  }
-
-  function toggleLanguage() {
-    const btn = document.getElementById("lang-btn");
-    currentLang = currentLang === "en" ? "ru" : "en";
-    btn.innerText = currentLang === "en" ? "Mic: EN" : "Mic: RU";
-    if (isListening) {
-      stopEverything();
-      setTimeout(toggleMic, 200);
-    }
-  }
-
-  function toggleMode() {
-    autoProject = !autoProject;
-    const btn = document.getElementById("mode-btn");
-    const pushBtn = document.getElementById("push-btn");
-    if (autoProject) {
-      btn.innerText = "Mode: AUTO";
-      pushBtn.style.display = "none";
-    } else {
-      btn.innerText = "Mode: PREVIEW";
-      if (pendingVerseData) pushBtn.style.display = "inline-block";
-    }
-  }
-
-  function pushPending() {
-    if (!pendingVerseData) return;
-    currentVerseData = pendingVerseData;
-    pendingVerseData = null;
-    document.getElementById("push-btn").style.display = "none";
-    renderScripture();
-  }
-  async function detectScripture(spokenContext, forceVersion = null) {
-    if (!GEMINI_API_KEY || GEMINI_API_KEY.startsWith("YOUR_")) {
-      statusText.style.color = "#f87171";
-      statusText.innerText = "Click 'API Keys' to paste your Gemini Key!";
-      return;
     }
 
-    const targetVer = forceVersion || activeVersion;
-    const verInstruction = targetVer === "RUS" ? "Russian Synodal translation" : `${targetVer} Bible translation`;
+    function stopListening() {
+      isListening = false;
+      btnListen.textContent = "Start Listening";
+      btnListen.classList.remove('listening');
+      statusBar.textContent = "Stopped listening.";
+      releaseWakeLock();
 
-    const prompt = `You are a real-time church scripture projection assistant listening to a live sermon.
-Analyze the rolling transcript below, focusing especially on the latest spoken words at the end while using earlier words for context:
-"${spokenContext}"
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      if (audioStream) {
+        audioStream.getTracks().forEach(track => track.stop());
+      }
+      if (dgSocket && dgSocket.readyState === WebSocket.OPEN) {
+        dgSocket.close();
+      }
+    }
 
-Match a Bible verse if ANY of these 3 conditions are clearly met:
-1. EXPLICIT CITATION: The speaker mentions a Bible book, chapter, or verse (e.g., "Romans 8:28", "Psalm 23", "First John 4").
-2. QUOTE OR PARAPHRASE: The speaker quotes or loosely paraphrases a recognizable Bible verse (even with speech-to-text phonetic errors like "sams" for "Psalms").
-3. BIBLICAL KEY PHRASES / THEMATIC ALIGNMENT: The speaker uses distinctive biblical phrases, imagery, or theological teachings that strongly align with a specific anchor scripture (for example: "no weapon formed against you" -> Isaiah 54:17; "faith comes by hearing" -> Romans 10:17; "armor of God" -> Ephesians 6:11; "by His stripes" -> Isaiah 53:5; "greater is He that is in you" -> 1 John 4:4).
+    async function detectAndFetchScripture(contextText, forceUpdate) {
+      if (!forceUpdate && contextText === lastCheckedText) return;
+      lastCheckedText = contextText;
 
-Rules:
-- Only return "found": false if the speaker is making generic announcements, greetings, or casual remarks with no clear biblical phrase, theme, or reference.
-- Provide the exact ${verInstruction} text for the matched verse.
+      const geminiKey = localStorage.getItem('scriptureai_gemini_key');
+      const version = selVer.value;
+      if (!geminiKey) return;
 
-Return ONLY valid JSON:
-{"found": true, "reference": "Book Chapter:Verse", "text": "Exact ${verInstruction} text"}
-or
-{"found": false}`;
+      const prompt = `You are a live church scripture detector. Analyze this live transcript snippet: "${contextText}". If a Bible verse is explicitly mentioned or clearly quoted, return ONLY valid JSON with keys "found" (boolean), "ref" (string, e.g. "John 3:16"), and "text" (string, exact scripture text in ${version} translation). If no scripture is referenced, return {"found": false}. Do not use markdown formatting.`;
 
-    inFlight = true;
-    try {
-const endpoint = `https://${GEMINI_HOST}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY.trim()}`;
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: new Array({ parts: new Array({ text: prompt }) }),
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: "application/json"
+      try {
+        const res = await fetch(`https://googleapis.com{geminiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+
+        const data = await res.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const cleanJson = rawText.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleanJson);
+
+        if (parsed.found && parsed.ref && parsed.text) {
+          if (selMode.value === 'AUTO' || forceUpdate) {
+            displayScripture(parsed.ref, parsed.text, version);
+          } else {
+            pendingVerse = { ref: parsed.ref, text: parsed.text };
+            btnProject.textContent = `Project: ${parsed.ref}`;
+            btnProject.style.display = "inline-block";
           }
-        })
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        statusText.style.color = "#f87171";
-        statusText.innerText = `Gemini ${response.status}: ${(errData.error && errData.error.message) || response.status}`;
-        return;
-      }
-
-      const data = await response.json();
-      const cand = data.candidates && data.candidates.at(0);
-      const part = cand && cand.content && cand.content.parts && cand.content.parts.at(0);
-      const rawContent = part ? part.text : "";
-      const result = JSON.parse(rawContent);
-
-      if (result && result.found && result.reference) {
-        const tailWords = spokenContext.split(/\s+/).slice(-4).join(" ");
-        finalizedHistory = new Array(tailWords);
-
-        statusText.style.color = "#34d399";
-        statusText.innerText = `Matched: ${result.reference}`;
-
-        const formatted = {
-          reference: result.reference,
-          versions: { [targetVer]: result.text }
-        };
-        if (currentVerseData && currentVerseData.reference === result.reference) {
-          currentVerseData.versions[targetVer] = result.text;
         }
-
-        if (autoProject || forceVersion) {
-          currentVerseData = currentVerseData && currentVerseData.reference === result.reference ? currentVerseData : formatted;
-          renderScripture();
-        } else {
-          pendingVerseData = formatted;
-          const pushBtn = document.getElementById("push-btn");
-          pushBtn.innerText = `Project: ${result.reference}`;
-          pushBtn.style.display = "inline-block";
-        }
+      } catch (e) {
+        console.warn("Gemini parsing skipped:", e);
       }
-    } catch (err) {
-      statusText.style.color = "#f87171";
-      statusText.innerText = "Error: " + err.message;
-    } finally {
-      inFlight = false;
     }
-  }
-
-  function renderScripture() {
-    if (!currentVerseData) return;
-    const text = currentVerseData.versions[activeVersion];
-    if (!text) {
-      detectScripture(currentVerseData.reference, activeVersion);
-      return;
-    }
-    document.getElementById("reference").innerText = `${currentVerseData.reference} (${activeVersion})`;
-    document.getElementById("verse-text").innerText = text;
-    document.getElementById("scripture-box").classList.add("visible");
-  }
-
-  function setVersion(ver) {
-    activeVersion = ver;
-    document.querySelectorAll("#operator-bar button").forEach(b => {
-      if (b.id.startsWith("btn-")) b.classList.remove("active");
-    });
-    document.getElementById(`btn-${ver}`).classList.add("active");
-    renderScripture();
-  }
-
-  function clearScreen() {
-    document.getElementById("scripture-box").classList.remove("visible");
-    finalizedHistory = new Array();
-  }
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") clearScreen();
-  });
-</script>
+  </script>
 </body>
-</html>
+  </html>
+  
