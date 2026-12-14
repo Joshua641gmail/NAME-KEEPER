@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ScriptureAI — Live Rolling Context Projection</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background: #00b140;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100vh;
+  }
+  #scripture-box {
+    background: rgba(10, 15, 28, 0.94);
+    border-left: 8px solid #f59e0b;
+    color: #ffffff;
+    padding: 28px 40px;
+    margin: 40px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.25s ease;
+  }
+  #scripture-box.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #reference {
+    font-size: 32px;
+    font-weight: 700;
+    color: #fbbf24;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  #verse-text {
+    font-size: 38px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+  #operator-bar {
+    background: #111827;
+    color: #e5e7eb;
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    z-index: 100;
+  }
+  button {
+    background: #374151;
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  button.active { background: #d97706; }
+  button.mic-on { background: #059669; }
+  button.lang-btn { background: #2563eb; }
+  button.mode-auto { background: #7c3aed; }
+  button.push-btn { background: #10b981; color: #064e3b; }
+  button.clear { background: #dc2626; margin-left: auto; }
+  #transcript-preview {
+    color: #93c5fd;
+    font-style: italic;
+    max-width: 360px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+</head>
+<body>
+
+  <div id="scripture-box">
+    <div id="reference">JOHN 3:16 (NKJV)</div>
+    <div id="verse-text">For God so loved the world that He gave His only begotten Son, that whoever believes in Him should not perish but have everlasting life.</div>
+  </div>
+
+  <div id="operator-bar">
+    <button id="mic-btn" onclick="toggleMic()">Start Listening</button>
+    <button id="lang-btn" class="lang-btn" onclick="toggleLanguage()">Mic: EN</button>
+    <button id="mode-btn" class="mode-auto" onclick="toggleMode()">Mode: AUTO</button>
+    <button id="push-btn" class="push-btn" onclick="pushPending()" style="display:none;">Project Pending</button>
+    <span>Ver:</span>
+    <button onclick="setVersion('NKJV')" id="btn-NKJV" class="active">NKJV</button>
+    <button onclick="setVersion('KJV')" id="btn-KJV">KJV</button>
+    <button onclick="setVersion('NIV')" id="btn-NIV">NIV</button>
+    <button onclick="setVersion('RUS')" id="btn-RUS">RUS</button>
+    <span id="transcript-preview">Click "Start Listening" to begin...</span>
+    <button class="clear" onclick="clearScreen()">CLEAR (ESC)</button>
+  </div>
+
+<script>
+  const DEEPGRAM_API_KEY = "f67b4175f301a87b314f1269b14c7d9422559595";
+  const GEMINI_API_KEY = "AQ.Ab8RN6KjrX-mY-Usy276zB1HR_lVXp3VXZZ3EJqLw-_5HjCBsg";
+
+  const DG_HOST = ["api", "deepgram", "com"].join(".");
+  const GEMINI_HOST = ["generativelanguage", "googleapis", "com"].join(".");
+  const GEMINI_ENDPOINT = `https://${GEMINI_HOST}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
+
+  let currentVerseData = null;
+  let pendingVerseData = null;
+  let activeVersion = "NKJV";
+  let currentLang = "en";
+  let autoProject = true;
+  let isListening = false;
+  let lastQuery = "";
+  let lastApiCallTime = 0;
+  let inFlight = false;
+
+  let finalizedHistory = [];
+  let lastSpeechTimestamp = Date.now();
+  const MAX_BUFFER_WORDS = 35;
+
+  let dgSocket = null;
+  let mediaRecorder = null;
+  let micStream = null;
+
+  const statusText = document.getElementById("transcript-preview");
+  // --- PART 2 GOES BELOW ---
+
+  async function toggleMic() {
+    const btn = document.getElementById("mic-btn");
+    if (!isListening) {
+      if (!DEEPGRAM_API_KEY || DEEPGRAM_API_KEY === "YOUR_DEEPGRAM_API_KEY") {
+        statusText.style.color = "#f87171";
+        statusText.innerText = "Error: Paste your Deepgram API Key!";
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const keyterms = "&keyterm=transgressions&keyterm=iniquities&keyterm=righteousness&keyterm=sanctification&keyterm=Romans&keyterm=Ephesians&keyterm=Corinthians&keyterm=Psalms";
+        const dgUrl = `wss://${DG_HOST}/v1/listen?model=nova-3&language=${currentLang}&smart_format=false&interim_results=true&endpointing=300${currentLang === "en" ? keyterms : ""}`;
+        dgSocket = new WebSocket(dgUrl, ["token", DEEPGRAM_API_KEY]);
+
+        dgSocket.onopen = () => {
+          statusText.style.color = "#34d399";
+          statusText.innerText = "Nova-3 + Gemini Rolling Context Live!";
+          mediaRecorder = new MediaRecorder(micStream, { mimeType: "audio/webm" });
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0 && dgSocket && dgSocket.readyState === 1) {
+              dgSocket.send(event.data);
+            }
+          };
+          mediaRecorder.start(120);
+        };
+
+        dgSocket.onmessage = (message) => {
+          const data = JSON.parse(message.data);
+          const alt = data.channel && data.channel.alternatives && data.channel.alternatives.at(0);
+          const transcript = alt ? alt.transcript : "";
+          const cleanChunk = transcript.trim();
+          if (!cleanChunk) return;
+
+          const now = Date.now();
+          if (now - lastSpeechTimestamp > 12000) {
+            finalizedHistory = [];
+          }
+          lastSpeechTimestamp = now;
+
+          const isFinal = data.is_final === true;
+          if (isFinal) {
+            finalizedHistory.push(cleanChunk);
+            let combinedWords = finalizedHistory.join(" ").split(/\s+/);
+            if (combinedWords.length > MAX_BUFFER_WORDS) {
+              combinedWords = combinedWords.slice(-MAX_BUFFER_WORDS);
+              finalizedHistory = [combinedWords.join(" ")];
+            }
+          }
+
+          const fullContext = isFinal
+            ? finalizedHistory.join(" ")
+            : [...finalizedHistory, cleanChunk].join(" ").trim();
+
+          statusText.style.color = "#93c5fd";
+          statusText.innerText = fullContext;
+
+          const words = fullContext.split(/\s+/);
+          if (!inFlight && fullContext !== lastQuery && words.length >= 4 && (now - lastApiCallTime) >= 650) {
+            lastQuery = fullContext;
+            lastApiCallTime = now;
+            detectScripture(fullContext);
+          }
+        };
+
+        dgSocket.onerror = () => {
+          statusText.style.color = "#f87171";
+          statusText.innerText = "Deepgram connection error.";
+        };
+
+        dgSocket.onclose = () => {
+          if (isListening) stopEverything();
+        };
+
+        isListening = true;
+        btn.innerText = "Listening (Nova-3)";
+        btn.classList.add("mic-on");
+      } catch (e) {
+        statusText.style.color = "#f87171";
+        statusText.innerText = "Mic Blocked: " + e.message;
+      }
+    } else {
+      stopEverything();
+    }
+  }
+
+  function stopEverything() {
+    isListening = false;
+    finalizedHistory = [];
+    const btn = document.getElementById("mic-btn");
+    btn.innerText = "Start Listening";
+    btn.classList.remove("mic-on");
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    if (dgSocket) dgSocket.close();
+    statusText.innerText = "Mic stopped.";
+  }
+
+  function toggleLanguage() {
+    const btn = document.getElementById("lang-btn");
+    currentLang = currentLang === "en" ? "ru" : "en";
+    btn.innerText = currentLang === "en" ? "Mic: EN" : "Mic: RU";
+    if (isListening) {
+      stopEverything();
+      setTimeout(toggleMic, 200);
+    }
+  }
+
+  function toggleMode() {
+    autoProject = !autoProject;
+    const btn = document.getElementById("mode-btn");
+    const pushBtn = document.getElementById("push-btn");
+    if (autoProject) {
+      btn.innerText = "Mode: AUTO";
+      pushBtn.style.display = "none";
+    } else {
+      btn.innerText = "Mode: PREVIEW";
+      if (pendingVerseData) pushBtn.style.display = "inline-block";
+    }
+  }
+
+  function pushPending() {
+    if (!pendingVerseData) return;
+    currentVerseData = pendingVerseData;
+    pendingVerseData = null;
+    document.getElementById("push-btn").style.display = "none";
+    renderScripture();
+  }
+
+  async function detectScripture(spokenContext, forceVersion = null) {
+    if (!GEMINI_API_KEY || GEMINI_API_KEY === "YOUR_GEMINI_API_KEY") {
+      statusText.style.color = "#f87171";
+      statusText.innerText = "Error: Paste your Gemini API Key!";
+      return;
+    }
+
+    const targetVer = forceVersion || activeVersion;
+    const verInstruction = targetVer === "RUS" ? "Russian Synodal translation" : `${targetVer} Bible translation`;
+
+    const prompt = `You are a real-time church scripture detector receiving a rolling transcript of a preacher speaking. Focus on the latest phrase at the end of the transcript, using earlier words for context.
+Rolling transcript: "${spokenContext}"
+
+If the preacher cites a Bible reference OR quotes/paraphrases a recognizable Bible verse (even with slight speech-to-text phonetic typos), return JSON:
+{"found": true, "reference": "Book Chapter:Verse", "text": "Exact ${verInstruction} text"}
+Otherwise return:
+{"found": false}`;
+
+    inFlight = true;
+    try {
+      const response = await fetch(GEMINI_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.0,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        statusText.style.color = "#f87171";
+        statusText.innerText = `Gemini ${response.status}: ${(errData.error && errData.error.message) || response.status}`;
+        return;
+      }
+
+      const data = await response.json();
+      const cand = data.candidates && data.candidates.at(0);
+      const part = cand && cand.content && cand.content.parts && cand.content.parts.at(0);
+      const rawContent = part ? part.text : "";
+      const result = JSON.parse(rawContent);
+
+      if (result.found && result.reference) {
+        const tailWords = spokenContext.split(/\s+/).slice(-4).join(" ");
+        finalizedHistory = [tailWords];
+
+        statusText.style.color = "#34d399";
+        statusText.innerText = `Matched: ${result.reference}`;
+
+        const formatted = {
+          reference: result.reference,
+          versions: { [targetVer]: result.text }
+        };
+        if (currentVerseData && currentVerseData.reference === result.reference) {
+          currentVerseData.versions[targetVer] = result.text;
+        }
+
+        if (autoProject || forceVersion) {
+          currentVerseData = currentVerseData && currentVerseData.reference === result.reference ? currentVerseData : formatted;
+          renderScripture();
+        } else {
+          pendingVerseData = formatted;
+          const pushBtn = document.getElementById("push-btn");
+          pushBtn.innerText = `Project: ${result.reference}`;
+          pushBtn.style.display = "inline-block";
+        }
+      }
+    } catch (err) {
+      statusText.style.color = "#f87171";
+      statusText.innerText = "Error: " + err.message;
+    } finally {
+      inFlight = false;
+    }
+  }
+
+  function renderScripture() {
+    if (!currentVerseData) return;
+    const text = currentVerseData.versions[activeVersion];
+    if (!text) {
+      detectScripture(currentVerseData.reference, activeVersion);
+      return;
+    }
+    document.getElementById("reference").innerText = `${currentVerseData.reference} (${activeVersion})`;
+    document.getElementById("verse-text").innerText = text;
+    document.getElementById("scripture-box").classList.add("visible");
+  }
+
+  function setVersion(ver) {
+    activeVersion = ver;
+    document.querySelectorAll("#operator-bar button").forEach(b => {
+      if (b.id.startsWith("btn-")) b.classList.remove("active");
+    });
+    document.getElementById(`btn-${ver}`).classList.add("active");
+    renderScripture();
+  }
+
+  function clearScreen() {
+    document.getElementById("scripture-box").classList.remove("visible");
+    finalizedHistory = [];
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") clearScreen();
+  });
+</script>
+</body>
+</html>
