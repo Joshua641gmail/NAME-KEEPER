@@ -68,6 +68,7 @@
   button.lang-btn { background: #2563eb; }
   button.mode-auto { background: #7c3aed; }
   button.push-btn { background: #10b981; color: #064e3b; }
+  button.keys-btn { background: #4b5563; }
   button.clear { background: #dc2626; margin-left: auto; }
   #transcript-preview {
     color: #93c5fd;
@@ -76,6 +77,38 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  #keys-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-card {
+    background: #1f2937;
+    color: #f9fafb;
+    padding: 24px;
+    border-radius: 12px;
+    width: 420px;
+    max-width: 92%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+  }
+  .modal-card label { font-size: 12px; color: #9ca3af; font-weight: 600; }
+  .modal-card input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #374151;
+    background: #111827;
+    color: #fff;
+    margin-top: 4px;
+    box-sizing: border-box;
   }
 </style>
 </head>
@@ -97,16 +130,33 @@
     <button onclick="setVersion('NIV')" id="btn-NIV">NIV</button>
     <button onclick="setVersion('RUS')" id="btn-RUS">RUS</button>
     <span id="transcript-preview">Click "Start Listening" to begin...</span>
+    <button class="keys-btn" onclick="openKeysModal()">API Keys</button>
     <button class="clear" onclick="clearScreen()">CLEAR (ESC)</button>
   </div>
 
+  <div id="keys-modal">
+    <div class="modal-card">
+      <h3 style="margin:0 0 4px 0;">API Keys (Saved Locally in Browser)</h3>
+      <div>
+        <label>Deepgram API Key (Nova-3 Speech)</label>
+        <input type="password" id="input-dg-key" placeholder="Paste Deepgram Key..." />
+      </div>
+      <div>
+        <label>Google Gemini API Key</label>
+        <input type="password" id="input-gemini-key" placeholder="AIzaSy..." />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+        <button onclick="closeKeysModal()">Cancel</button>
+        <button class="mic-on" onclick="saveKeys()">Save Keys</button>
+      </div>
+    </div>
+  </div>
 <script>
-  const DEEPGRAM_API_KEY = "f67b4175f301a87b314f1269b14c7d9422559595";
-  const GEMINI_API_KEY = "AQ.Ab8RN6LVgDCY27-pM4FUnfQFs5PFEpu4vH0q9mURrA2xwSSyqQ";
+  let DEEPGRAM_API_KEY = localStorage.getItem("dg_key") || "YOUR_DEEPGRAM_API_KEY";
+  let GEMINI_API_KEY = localStorage.getItem("gemini_key") || "YOUR_GEMINI_API_KEY";
 
   const DG_HOST = ["api", "deepgram", "com"].join(".");
   const GEMINI_HOST = ["generativelanguage", "googleapis", "com"].join(".");
-  const GEMINI_ENDPOINT = `https://${GEMINI_HOST}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}`;
 
   let currentVerseData = null;
   let pendingVerseData = null;
@@ -118,7 +168,7 @@
   let lastApiCallTime = 0;
   let inFlight = false;
 
-  let finalizedHistory = [];
+  let finalizedHistory = new Array();
   let lastSpeechTimestamp = Date.now();
   const MAX_BUFFER_WORDS = 35;
 
@@ -127,14 +177,36 @@
   let micStream = null;
 
   const statusText = document.getElementById("transcript-preview");
-  // --- PART 2 GOES BELOW ---
+
+  function openKeysModal() {
+    document.getElementById("input-dg-key").value = DEEPGRAM_API_KEY.startsWith("YOUR_") ? "" : DEEPGRAM_API_KEY;
+    document.getElementById("input-gemini-key").value = GEMINI_API_KEY.startsWith("YOUR_") ? "" : GEMINI_API_KEY;
+    document.getElementById("keys-modal").style.display = "flex";
+  }
+
+  function closeKeysModal() {
+    document.getElementById("keys-modal").style.display = "none";
+  }
+
+  function saveKeys() {
+    const dg = document.getElementById("input-dg-key").value.trim();
+    const gem = document.getElementById("input-gemini-key").value.trim();
+
+    if (dg) { DEEPGRAM_API_KEY = dg; localStorage.setItem("dg_key", dg); }
+    if (gem) { GEMINI_API_KEY = gem; localStorage.setItem("gemini_key", gem); }
+
+    closeKeysModal();
+    statusText.style.color = "#34d399";
+    statusText.innerText = "API Keys saved locally in browser!";
+  }
 
   async function toggleMic() {
     const btn = document.getElementById("mic-btn");
     if (!isListening) {
-      if (!DEEPGRAM_API_KEY || DEEPGRAM_API_KEY === "YOUR_DEEPGRAM_API_KEY") {
+      if (!DEEPGRAM_API_KEY || DEEPGRAM_API_KEY.startsWith("YOUR_")) {
         statusText.style.color = "#f87171";
-        statusText.innerText = "Error: Paste your Deepgram API Key!";
+        statusText.innerText = "Click 'API Keys' to paste your Deepgram Key!";
+        openKeysModal();
         return;
       }
       try {
@@ -164,7 +236,7 @@
 
           const now = Date.now();
           if (now - lastSpeechTimestamp > 12000) {
-            finalizedHistory = [];
+            finalizedHistory = new Array();
           }
           lastSpeechTimestamp = now;
 
@@ -174,19 +246,20 @@
             let combinedWords = finalizedHistory.join(" ").split(/\s+/);
             if (combinedWords.length > MAX_BUFFER_WORDS) {
               combinedWords = combinedWords.slice(-MAX_BUFFER_WORDS);
-              finalizedHistory = [combinedWords.join(" ")];
+              finalizedHistory = new Array(combinedWords.join(" "));
             }
           }
 
           const fullContext = isFinal
             ? finalizedHistory.join(" ")
-            : [...finalizedHistory, cleanChunk].join(" ").trim();
+            : finalizedHistory.concat(cleanChunk).join(" ").trim();
 
           statusText.style.color = "#93c5fd";
           statusText.innerText = fullContext;
 
           const words = fullContext.split(/\s+/);
-          if (!inFlight && fullContext !== lastQuery && words.length >= 4 && (now - lastApiCallTime) >= 650) {
+          // 2200ms pacing keeps a single Gemini Free Tier key safely below 15 RPM
+          if (!inFlight && fullContext !== lastQuery && words.length >= 4 && (now - lastApiCallTime) >= 2200) {
             lastQuery = fullContext;
             lastApiCallTime = now;
             detectScripture(fullContext);
@@ -216,7 +289,7 @@
 
   function stopEverything() {
     isListening = false;
-    finalizedHistory = [];
+    finalizedHistory = new Array();
     const btn = document.getElementById("mic-btn");
     btn.innerText = "Start Listening";
     btn.classList.remove("mic-on");
@@ -256,34 +329,44 @@
     document.getElementById("push-btn").style.display = "none";
     renderScripture();
   }
-
   async function detectScripture(spokenContext, forceVersion = null) {
-    if (!GEMINI_API_KEY || GEMINI_API_KEY === "YOUR_GEMINI_API_KEY") {
+    if (!GEMINI_API_KEY || GEMINI_API_KEY.startsWith("YOUR_")) {
       statusText.style.color = "#f87171";
-      statusText.innerText = "Error: Paste your Gemini API Key!";
+      statusText.innerText = "Click 'API Keys' to paste your Gemini Key!";
       return;
     }
 
     const targetVer = forceVersion || activeVersion;
     const verInstruction = targetVer === "RUS" ? "Russian Synodal translation" : `${targetVer} Bible translation`;
 
-    const prompt = `You are a real-time church scripture detector receiving a rolling transcript of a preacher speaking. Focus on the latest phrase at the end of the transcript, using earlier words for context.
-Rolling transcript: "${spokenContext}"
+    const prompt = `You are a real-time church scripture projection assistant listening to a live sermon.
+Analyze the rolling transcript below, focusing especially on the latest spoken words at the end while using earlier words for context:
+"${spokenContext}"
 
-If the preacher cites a Bible reference OR quotes/paraphrases a recognizable Bible verse (even with slight speech-to-text phonetic typos), return JSON:
+Match a Bible verse if ANY of these 3 conditions are clearly met:
+1. EXPLICIT CITATION: The speaker mentions a Bible book, chapter, or verse (e.g., "Romans 8:28", "Psalm 23", "First John 4").
+2. QUOTE OR PARAPHRASE: The speaker quotes or loosely paraphrases a recognizable Bible verse (even with speech-to-text phonetic errors like "sams" for "Psalms").
+3. BIBLICAL KEY PHRASES / THEMATIC ALIGNMENT: The speaker uses distinctive biblical phrases, imagery, or theological teachings that strongly align with a specific anchor scripture (for example: "no weapon formed against you" -> Isaiah 54:17; "faith comes by hearing" -> Romans 10:17; "armor of God" -> Ephesians 6:11; "by His stripes" -> Isaiah 53:5; "greater is He that is in you" -> 1 John 4:4).
+
+Rules:
+- Only return "found": false if the speaker is making generic announcements, greetings, or casual remarks with no clear biblical phrase, theme, or reference.
+- Provide the exact ${verInstruction} text for the matched verse.
+
+Return ONLY valid JSON:
 {"found": true, "reference": "Book Chapter:Verse", "text": "Exact ${verInstruction} text"}
-Otherwise return:
+or
 {"found": false}`;
 
     inFlight = true;
     try {
-      const response = await fetch(GEMINI_ENDPOINT, {
+const endpoint = `https://${GEMINI_HOST}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY.trim()}`;
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: new Array({ parts: new Array({ text: prompt }) }),
           generationConfig: {
-            temperature: 0.0,
+            temperature: 0.1,
             responseMimeType: "application/json"
           }
         })
@@ -302,9 +385,9 @@ Otherwise return:
       const rawContent = part ? part.text : "";
       const result = JSON.parse(rawContent);
 
-      if (result.found && result.reference) {
+      if (result && result.found && result.reference) {
         const tailWords = spokenContext.split(/\s+/).slice(-4).join(" ");
-        finalizedHistory = [tailWords];
+        finalizedHistory = new Array(tailWords);
 
         statusText.style.color = "#34d399";
         statusText.innerText = `Matched: ${result.reference}`;
@@ -358,7 +441,7 @@ Otherwise return:
 
   function clearScreen() {
     document.getElementById("scripture-box").classList.remove("visible");
-    finalizedHistory = [];
+    finalizedHistory = new Array();
   }
 
   document.addEventListener("keydown", (e) => {
