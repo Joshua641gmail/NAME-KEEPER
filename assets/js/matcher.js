@@ -76,7 +76,7 @@ export class Matcher {
    * @returns {Promise<{kind:"confident"|"suggest"|"none", ref?:object, confidence:number, source?:string,
    *   alternatives:{ref:object,confidence:number,source:string}[], note?:string}>}
    */
-  async analyze(context, { allowAI = false, currentRef = null, signal } = {}) {
+  async analyze(context, { allowAI = false, currentRef = null, sermon = "", signal } = {}) {
     const none = (note) => ({ kind: "none", confidence: 0, alternatives: [], note });
     const words = context.trim().split(/\s+/).filter(Boolean);
     if (words.length < 2) return none("too_short");
@@ -139,7 +139,7 @@ export class Matcher {
     const cueCount = words.filter((w) => CUE_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, ""))).length;
     const worthAsking = (local[0] && local[0].score >= this.config.aiGateScore) || cueCount >= 2;
     if (allowAI && words.length >= this.config.aiMinWords && worthAsking && this.#aiAllowed()) {
-      const ai = await this.#askAI(context, local, signal);
+      const ai = await this.#askAI(sermon ? `Sermon so far (background): ${sermon}\nLATEST words: ${context}` : context, local, signal);
       if (ai) best = this.#merge(best, ai, alternatives);
     }
     return best;
@@ -163,7 +163,7 @@ export class Matcher {
         if (!this.bible.exists(ref)) continue; // never trust an unverified reference
         const agrees = local.slice(0, 3).some((r) => r.b === b && r.c === m.chapter && r.v === m.verse);
         const conf = Math.min(1, m.confidence + (agrees ? 0.1 : 0));
-        verified.push({ ref, confidence: conf });
+        verified.push({ ref, confidence: conf, related: m.related });
       }
       return verified;
     } catch (e) {
@@ -197,6 +197,6 @@ export class Matcher {
     ].slice(0, 3);
     if (top.confidence < this.config.suggestThreshold) return best;
     const kind = top.confidence >= this.config.autoThreshold ? "confident" : "suggest";
-    return { kind, ref: top.ref, confidence: top.confidence, source: "ai", alternatives: alts };
+    return { kind, ref: top.ref, confidence: top.confidence, source: top.related ? "theme" : "ai", alternatives: alts };
   }
 }

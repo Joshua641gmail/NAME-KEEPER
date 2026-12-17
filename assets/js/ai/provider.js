@@ -65,21 +65,22 @@ export function buildPrompt({ context, candidates }) {
     : "";
   return `You are the Scripture-identification engine of a live church projection system.
 A preacher is speaking. Identify the single Bible verse (or short verse range) the speaker is quoting,
-paraphrasing, or explicitly referring to in the LATEST words of this transcript. Earlier words are context only.
+quoting or citing in the LATEST words. If none, pick a verse that directly supports the point the sermon is
+making right now and mark it "related": true. Use the earlier sermon to understand that point.
 
 Transcript (speech-to-text, may contain errors):
 """${context}"""
 
 ${hints}Rules:
-- Only answer when the speaker clearly quotes, paraphrases or cites a specific verse. General sermon talk,
-  announcements, greetings, prayers and stories are NOT matches: return an empty list.
+- Announcements, greetings and small talk are NOT matches: return an empty list.
+- For related verses, use 0.85+ only when the fit with the current point is unmistakable.
 - Never invent a reference. If unsure, lower the confidence or return an empty list.
 - Use standard book names (e.g. "Psalms", "1 Corinthians", "Song of Solomon"). Do NOT output verse text.
 - confidence is 0 to 1: 0.9+ means you are certain; below 0.5 means a guess.
 - Return at most 3 matches, best first.
 
 Reply with JSON only, exactly this shape:
-{"matches":[{"book":"Psalms","chapter":23,"verse":1,"verseEnd":null,"confidence":0.95}]}`;
+{"matches":[{"book":"Psalms","chapter":23,"verse":1,"verseEnd":null,"confidence":0.95,"related":false}]}`;
 }
 
 /** Tolerant parser for model output (handles code fences and stray text). */
@@ -102,6 +103,7 @@ export function parseMatches(raw) {
       book: m.book,
       chapter: m.chapter,
       verse: m.verse,
+      related: m.related === true,
       verseEnd: Number.isInteger(m.verseEnd) ? m.verseEnd : null,
       confidence: Math.max(0, Math.min(1, Number(m.confidence) || 0)),
     }))

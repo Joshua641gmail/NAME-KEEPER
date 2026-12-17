@@ -9,6 +9,8 @@ import { GeminiProvider } from "./ai/gemini.js";
 import { OpenAICompatibleProvider, OPENAI_COMPATIBLE_PRESETS } from "./ai/openai-compatible.js";
 import { BackendProvider } from "./ai/backend.js";
 import { openChannel } from "./channel.js";
+import { Follower } from "./follow.js";
+import { themeMatch } from "./themes.js";
 import { store } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
@@ -33,8 +35,13 @@ let projectorSeenAt = 0;
 let found = 0;
 let busy = false;
 let rerun = null;
+let follower = null;
+let sermon = [];            // last ~200 spoken words, for theme matching
+let demoRun = 0;
 
 const prefs = {
+  follow: store.get("follow", true),
+  related: store.get("related", true),
   autoThreshold: store.get("autoThreshold", 0.8),
   holdMs: store.get("holdMs", 3000),
   useAI: store.get("useAI", true),
@@ -108,6 +115,7 @@ function project(ref, { auto = false } = {}) {
   shownAt = Date.now();
   cooldown.set(refKey(ref), shownAt);
   channel.send(payload(ref));
+  follower.start(ref);
   suggestions = suggestions.filter((s) => refKey(s.ref) !== refKey(ref));
   history = [{ ref, at: shownAt, auto }, ...history.filter((h) => refKey(h.ref) !== refKey(ref))].slice(0, 8);
   renderDetected();
@@ -116,6 +124,9 @@ function project(ref, { auto = false } = {}) {
 
 function clearScreen() {
   shown = null;
+  demoRun++;
+  follower.stop();
+  sermon = [];
   channel.send({ t: "clear" });
   transcript.reset();
   renderTranscript("");
@@ -138,6 +149,13 @@ function renderTranscript(ctx, interimStart = -1) {
 function onTranscript({ text, isFinal }) {
   const ctx = transcript.push(text, isFinal);
   renderTranscript(ctx);
+  if (isFinal) sermon = sermon.concat(text.split(/\s+/)).slice(-200);
+  if (prefs.follow && mode === "auto" && follower) {
+    const f = follower.hear(text, isFinal);
+    if (f.next) { project(f.next, { auto: true }); transcript.reset(); return; }
+    // While the passage is being read, only a spoken reference may move elsewhere.
+    if (f.reading && !findReferences(text).length) return;
+  }
   queueAnalysis(isFinal);
 }
 
@@ -150,8 +168,9 @@ async function analyze(allowAI) {
   busy = true;
   try {
     const ctx = transcript.context();
-    const res = await matcher.analyze(ctx, { allowAI: allowAI && prefs.useAI, currentRef: shown });
+    const res = await matcher.analyze(ctx, { allowAI: allowAI && prefs.useAI, currentRef: shown, sermon: prefs.related ? sermon.join(" ") : "" });
     handleResult(res);
+    if (res.kind === "none" && prefs.related) offerTheme();
   } catch (e) {
     console.error(e);
   } finally {
@@ -159,6 +178,15 @@ async function analyze(allowAI) {
     refreshChips();
     if (rerun) { const r = rerun; rerun = null; analyze(r.allowAI); }
   }
+}
+
+function offerTheme() {
+  const t = themeMatch(sermon.join(" "));
+  if (!t || (shown && refKey(shown) === refKey(t.ref))) return;
+  const s = { ref: t.ref, confidence: t.confidence, source: "theme" };
+  // Never interrupt a verse that has only just gone up.
+  if (mode === "auto" && t.confidence >= prefs.autoThreshold && Date.now() - shownAt > 20000 && !cooldown.has(refKey(t.ref))) project(t.ref, { auto: true });
+  else addSuggestion({ ...s, ready: false }, true);
 }
 
 function handleResult(res) {
@@ -204,7 +232,7 @@ function addSuggestion(s, quiet = false) {
 }
 
 // ---------- rendering ----------
-const SOURCE_LABEL = { reference: "Reference", local: "Text match", ai: "AI" };
+const SOURCE_LABEL = { reference: "Reference", local: "Text match", ai: "AI", theme: "Sermon theme" };
 
 function verseRow(ref, { confidence, source, ready, note }, actions) {
   const li = el("li", "item" + (ready ? " ready" : ""));
@@ -427,7 +455,29 @@ function typing() {
   return t === "INPUT" || t === "SELECT" || t === "TEXTAREA" || $("settings").open;
 }
 
+// Scripted sermon so the demo works with no microphone and no keys.
+async function playSample() {
+  if (!matcher) return;
+  clearScreen(); cooldown.clear(); suggestions = []; renderDetected(); setMode("auto");
+  const run = demoRun;
+  const lines = ["Some of you came in today afraid", "you are worried and that fear and anxiety will not let you sleep",
+    "turn with me to Psalm twenty three verse one", ...[1, 2, 3].map((v) => bible.verse(18, 23, v))];
+  for (const line of lines) {
+    const w = line.split(/\s+/);
+    for (let i = 3; i < w.length + 3; i += 3) {
+      await new Promise((r) => setTimeout(r, 900));
+      if (run !== demoRun) return;
+      onTranscript({ text: w.slice(0, i).join(" "), isFinal: i >= w.length });
+    }
+  }
+}
+
 function wire() {
+  $("btn-sample").onclick = playSample;
+  for (const [id, k] of [["f-follow", "follow"], ["f-related", "related"]]) {
+    $(id).checked = prefs[k];
+    $(id).onchange = () => { prefs[k] = $(id).checked; store.set(k, prefs[k]); };
+  }
   $("btn-mic").onclick = toggleMic;
   $("mode-auto").onclick = () => setMode("auto");
   $("mode-preview").onclick = () => setMode("preview");
@@ -493,6 +543,8 @@ async function boot() {
   sel.value = translationId;
   sel.onchange = () => { bible = bibles.get(sel.value); store.set("translation", bible.id); if (shown) project(shown); renderSelected(); renderDetected(); };
 
+  follower = new Follower(bible);
+  sel.addEventListener("change", () => { follower.bible = bible; });
   const search = new VerseSearch(bible);
   matcher = new Matcher({ bible, search, getProvider: () => provider, config: { autoThreshold: prefs.autoThreshold } });
   banner("");

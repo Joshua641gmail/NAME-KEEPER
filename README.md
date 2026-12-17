@@ -26,7 +26,7 @@ cd scriptureai
 python3 -m http.server 8000      # or: npx serve .
 ```
 
-Open http://localhost:8000, then **Settings → Services** and paste a Deepgram key. Press **Start listening**.
+Open http://localhost:8000 for the website; the console is `demo.html`. There **Settings → Services** and paste a Deepgram key. Press **Start listening**.
 Click **Open projector** and drag that window to the projector screen.
 
 No microphone handy? Open the browser console and type `scriptureai.feed("for God so loved the world that he gave his only begotten Son")`.
