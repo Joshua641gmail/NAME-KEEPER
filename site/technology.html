@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technology: how ScriptureAI finds the right verse</title>
+<meta name="description" content="A layered pipeline: references, local search, optional AI, and verification against the Bible.">
+<meta property="og:title" content="Technology: how ScriptureAI finds the right verse">
+<meta property="og:description" content="A layered pipeline: references, local search, optional AI, and verification against the Bible.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#141b3d">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="./" aria-label="ScriptureAI home"><img src="assets/icons/icon.svg" alt="" width="30" height="30"><span>ScriptureAI</span></a>
+  <button class="burger" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu"><i></i><i></i><i></i></button>
+  <nav id="primary-nav" aria-label="Main">
+    <ul class="navlist">
+<li class="has-menu"><a href="products.html">Products</a><button class="caret" aria-expanded="false" aria-label="Open Products menu"></button><ul class="menu"><li><a href="products.html#scriptureai"><b>ScriptureAI</b><span>Live Scripture projection for churches</span></a></li><li><a href="app/?demo=1"><b>Live demo</b><span>Play a sample sermon in your browser</span></a></li><li><a href="products.html#roadmap"><b>Roadmap</b><span>What is built, in progress and planned</span></a></li></ul></li>
+<li><a href="technology.html" aria-current="page">Technology</a></li>
+<li><a href="pricing.html">Pricing</a></li>
+<li class="has-menu"><a href="about.html">Company</a><button class="caret" aria-expanded="false" aria-label="Open Company menu"></button><ul class="menu"><li><a href="about.html"><b>About</b><span>Why we are building this</span></a></li><li><a href="security.html"><b>Security and trust</b><span>Keys, data and how answers are verified</span></a></li><li><a href="contact.html"><b>Contact</b><span>Talk to us</span></a></li></ul></li>
+    </ul>
+    <div class="nav-cta"><a class="btn btn-line" href="app/">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
+  </nav>
+</header>
+<main id="main">
+<section class="page-head">
+  <div class="wrap">
+    <h1>How it finds the right verse, and why you can trust the screen</h1>
+    <p class="lead">Four layers, cheapest and most certain first. The AI is a helper, never the source of the words you project.</p>
+  </div>
+</section><section class="block">
+  <ol class="layers">
+    <li><h3>Hear</h3><p>Speech is transcribed live by a streaming speech service. A rolling window of the last few sentences is kept, so a verse quoted across two sentences is still caught. Interim words are used for speed, final words for accuracy.</p></li>
+    <li><h3>Read references</h3><p>"Romans eight twenty eight", "first John four four" and "Psalm 23 verses 1 to 3" are parsed directly, including spoken numbers and ordinal book names. This is instant and free, and invalid references such as a chapter that does not exist are rejected.</p></li>
+    <li><h3>Search the Bible on the device</h3><p>An index of all 31,102 verses finds quoted or partly quoted text, weighting rare words more than common ones and rewarding long runs of matching words. Confidence combines the score with how far ahead the best match is of the runner-up.</p></li>
+    <li><h3>Ask the AI only when needed</h3><p>If the first layers are unsure and the speech looks biblical, an AI helper is given the context and the local candidates. It may return only a book, chapter, verse and confidence. Requests are rate-limited, and quota or network failures pause the AI without stopping the rest.</p></li>
+    <li class="last"><h3>Verify, then decide</h3><p>Every reference is checked against the Bible database and non-existent ones are discarded. Clearly confident matches can go to the screen in Auto mode. Everything else waits in a queue with its confidence for a person to approve.</p></li>
+  </ol>
+</section>
+
+<section class="block alt">
+  <h2>Beyond matching</h2>
+  <div class="two">
+    <div><h3>Read-along</h3><p>While a verse is up, the system measures how much of it the preacher has read. Near the end, or when the next verse begins, the screen moves on, so the next verse is already there when it is needed. It stops at the end of a chapter.</p></div>
+    <div><h3>Sermon context</h3><p>A longer memory of the sermon lets the AI suggest verses that support the point being argued and the verse the sermon is heading toward. These are suggestions by default. An experimental auto mode exists and is off by default.</p></div>
+  </div>
+</section>
+
+<section class="block">
+  <h2>What we measure, and what we do not claim</h2>
+  <p class="sub">We do not publish accuracy figures yet because they have not been measured on real sermon audio. The plan is to record sermons with permission, label the verses by hand, and score accuracy, false alarms, missed references and delay for every change. Until those numbers exist, treat the prototype as an assistant to your media team, not a replacement for them.</p>
+  <ul class="ticks-dark">
+    <li>Automated tests cover reference parsing, matching, thresholds, quota handling and verification</li>
+    <li>The server side is tested with a simulated provider, not yet with live provider keys</li>
+    <li>Latency depends on your internet and chosen providers and will be measured on real setups</li>
+  </ul>
+</section><section class="cta-band">
+  <div class="wrap">
+    <h2>See it work in one minute</h2>
+    <p>The sample sermon needs no microphone, no keys and no sign-up.</p>
+    <div class="actions"><a class="btn btn-gold btn-lg" href="app/?demo=1">Play the sample sermon</a><a class="btn btn-ghost-light btn-lg" href="contact.html">Talk to us</a></div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a class="logo" href="./"><img src="assets/icons/icon.svg" alt="" width="26" height="26"> ScriptureAI</a>
+      <p>Software that listens to live speech and puts the right thing on the screen.</p>
+    </div>
+    <div><h4>Product</h4><ul><li><a href="products.html#scriptureai">ScriptureAI</a></li><li><a href="app/?demo=1">Live demo</a></li><li><a href="products.html#roadmap">Roadmap</a></li><li><a href="pricing.html">Pricing</a></li></ul></div><div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="technology.html">Technology</a></li><li><a href="security.html">Security and trust</a></li><li><a href="contact.html">Contact</a></li></ul></div><div><h4>Legal</h4><ul><li><a href="privacy.html">Privacy (draft)</a></li><li><a href="terms.html">Terms (draft)</a></li></ul></div>
+  </div>
+  <div class="foot-base"><span>&copy; 2026 ScriptureAI. Prototype software. Bible text: King James Version, public domain.</span></div>
+</footer>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
