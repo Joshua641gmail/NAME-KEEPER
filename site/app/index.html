@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScriptureAI</title>
+<meta name="description" content="Live Scripture projection that listens to the sermon and finds the verse.">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="../" title="ScriptureAI home" style="text-decoration:none;color:inherit">
+    <img src="../assets/icons/icon.svg" alt="" width="28" height="28">
+    <span class="brand-name">Scripture<b>AI</b></span>
+  </a>
+
+  <div class="chips" aria-live="polite">
+    <span class="chip" id="chip-mic" data-state="off"><i></i><span>Mic off</span></span>
+    <span class="chip" id="chip-ai" data-state="off"><i></i><span>Local matching</span></span>
+    <span class="chip" id="chip-proj" data-state="off"><i></i><span>Projector not open</span></span>
+  </div>
+
+  <div class="top-actions">
+    <button class="btn" id="btn-open-projector" title="Open the projector window on your second screen">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+      Open projector
+    </button>
+    <button class="btn btn-ghost" id="btn-settings" title="Settings">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Settings
+    </button>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<main class="console">
+
+  <!-- LEFT: listening + detections -->
+  <section class="col">
+    <article class="card listen">
+      <div class="card-head">
+        <h2>Listening</h2>
+        <div class="seg" role="group" aria-label="Projection mode">
+          <button id="mode-auto" class="on" aria-pressed="true" title="Confident matches go straight to the screen">Auto</button>
+          <button id="mode-preview" aria-pressed="false" title="Every match waits for you to approve it">Preview</button>
+        </div>
+      </div>
+
+      <div class="mic-row">
+        <button class="mic" id="btn-mic" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span id="mic-label">Start listening</span>
+        </button>
+        <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+        <button class="btn btn-sm" id="btn-demo" title="Play a simulated sermon. No microphone or keys needed">&#9654; Sample sermon</button>
+      </div>
+      <div class="demo-note" id="demo-note" hidden></div>
+
+      <div class="transcript" id="transcript" aria-live="off">
+        <span class="placeholder">The sermon will appear here as it is heard. Add your Deepgram key in Settings, then press Start listening.</span>
+      </div>
+      <div class="hint-row">
+        <span id="stat-line">Verses found: 0 · AI requests: 0</span>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Detected</h2>
+        <button class="btn btn-ghost btn-sm" id="btn-clear-detected">Clear list</button>
+      </div>
+      <ul class="detected" id="detected">
+        <li class="empty">Matches appear here. Confident ones go to the screen in Auto mode; uncertain ones wait for your approval.</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Sermon context</h2>
+        <span class="muted" id="context-state">Off</span>
+      </div>
+      <ul class="detected" id="context-list">
+        <li class="empty">Needs an AI helper (Settings). It follows the sermon's theme and suggests verses that fit the point being made, or that the preacher is heading towards.</li>
+      </ul>
+    </article>
+  </section>
+
+  <!-- RIGHT: on screen + manual -->
+  <section class="col">
+    <article class="card onscreen">
+      <div class="card-head">
+        <h2>On screen</h2>
+        <div class="row-gap">
+          <button class="btn btn-ghost btn-sm" id="btn-prev" title="Previous verse (←)">‹ Prev</button>
+          <button class="btn btn-ghost btn-sm" id="btn-next" title="Next verse (→)">Next ›</button>
+          <button class="btn btn-danger btn-sm" id="btn-clear" title="Clear the screen (Esc)">Clear <kbd>Esc</kbd></button>
+        </div>
+      </div>
+      <div class="preview-wrap" id="preview-wrap">
+        <iframe id="preview" src="projector.html?preview=1" title="Live preview of the projector output" tabindex="-1"></iframe>
+      </div>
+      <div class="follow" id="follow" hidden>
+        <div class="follow-bar"><i id="follow-fill"></i></div>
+        <div class="follow-text" id="follow-text"></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Find a verse</h2>
+        <label class="tr-select">Translation
+          <select id="sel-translation" aria-label="Translation"></select>
+        </label>
+      </div>
+      <form class="search" id="search-form" autocomplete="off">
+        <input id="search-input" type="search" placeholder="Type a reference (John 3:16) or words from the verse…" aria-label="Search for a verse">
+        <button class="btn" type="submit">Find</button>
+      </form>
+      <ul class="results" id="results" hidden></ul>
+
+      <div class="selected" id="selected" hidden>
+        <div class="sel-ref" id="sel-ref"></div>
+        <p class="sel-text" id="sel-text"></p>
+        <div class="row-gap">
+          <button class="btn btn-ghost btn-sm" id="sel-prev">‹ Prev verse</button>
+          <button class="btn btn-ghost btn-sm" id="sel-next">Next verse ›</button>
+          <button class="btn btn-primary" id="sel-project">Project <kbd>Enter</kbd></button>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>Recently shown</h2>
+      </div>
+      <ul class="history" id="history"><li class="empty">Nothing shown yet.</li></ul>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <span><kbd>Esc</kbd> clear</span>
+  <span><kbd>←</kbd><kbd>→</kbd> prev / next verse</span>
+  <span><kbd>Enter</kbd> project top suggestion</span>
+  <span><kbd>M</kbd> mic</span>
+  <span><kbd>A</kbd> auto / preview</span>
+  <span><kbd>/</kbd> search</span>
+</footer>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="settings-form" id="settings-form">
+    <header class="dlg-head">
+      <h2 id="settings-title">Settings</h2>
+      <button class="btn btn-ghost btn-sm" value="cancel" formnovalidate>Close</button>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="keys" role="tab">Services</button>
+      <button type="button" class="tab" data-tab="matching" role="tab">Matching</button>
+      <button type="button" class="tab" data-tab="display" role="tab">Projector display</button>
+    </div>
+
+    <div class="tabpane" data-pane="keys">
+      <div class="notice">
+        Your keys are used directly from this browser. They stay on this device and are <b>never</b> sent to ScriptureAI or GitHub,
+        but anyone with access to this computer's browser could read them. Use keys you can revoke, ideally with spending limits.
+      </div>
+
+      <label class="field">Speech recognition key (Deepgram)
+        <input type="password" id="f-dg-key" placeholder="Paste key" autocomplete="off" spellcheck="false">
+      </label>
+
+      <label class="field">AI helper for paraphrases
+        <select id="f-ai-provider">
+          <option value="none">None (local matching only)</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="groq">Groq</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="custom">Custom (OpenAI-compatible)</option>
+          <option value="backend">ScriptureAI service (backend URL)</option>
+        </select>
+      </label>
+
+      <div id="ai-fields">
+        <label class="field" data-for="key">API key
+          <input type="password" id="f-ai-key" placeholder="Paste key" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field" data-for="model">Model <small>(leave blank for the default)</small>
+          <input type="text" id="f-ai-model" placeholder="e.g. gemini-3.5-flash-lite" spellcheck="false">
+        </label>
+        <label class="field" data-for="url">Base URL
+          <input type="url" id="f-ai-url" placeholder="https://…/v1" spellcheck="false">
+        </label>
+        <label class="field" data-for="backend">Backend URL
+          <input type="url" id="f-backend-url" placeholder="https://api.example.com" spellcheck="false">
+        </label>
+        <label class="field" data-for="backend">Session token <small>(optional)</small>
+          <input type="password" id="f-backend-token" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="row-gap">
+          <button type="button" class="btn btn-sm" id="btn-test-ai">Test connection</button>
+          <span class="test-result" id="test-result"></span>
+        </div>
+      </div>
+
+      <label class="check"><input type="checkbox" id="f-remember"> Remember keys on this device <small>(otherwise they are forgotten when the tab closes)</small></label>
+      <div class="row-gap">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-forget">Forget all saved keys</button>
+      </div>
+    </div>
+
+    <div class="tabpane" data-pane="matching" hidden>
+      <label class="field">Auto-project when confidence is at least <b id="v-auto">80%</b>
+        <input type="range" id="f-auto" min="60" max="98" value="80">
+      </label>
+      <label class="field">Wait at least <b id="v-hold">3 s</b> before replacing a verse automatically
+        <input type="range" id="f-hold" min="0" max="15" value="3">
+      </label>
+      <label class="check"><input type="checkbox" id="f-use-ai" checked> Ask the AI helper when local matching is not sure</label>
+      <label class="field">Read-along (move to the next verse while the preacher reads)
+        <select id="f-follow">
+          <option value="auto">Auto: show the next verse just before it is read</option>
+          <option value="prepare">Prepare only: queue the next verse for approval</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label class="field">Sermon context (needs the AI helper)
+        <select id="f-context">
+          <option value="suggest">Suggest: list verses that fit the sermon</option>
+          <option value="auto">Auto (experimental): project when clearly in line</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <p class="muted">Matches below the threshold are never projected automatically. They appear under “Detected” for you to approve.</p>
+    </div>
+
+    <div class="tabpane" data-pane="display" hidden>
+      <label class="field">Layout
+        <select id="f-layout">
+          <option value="lower">Lower third (verse box at the bottom)</option>
+          <option value="full">Full screen (centered)</option>
+        </select>
+      </label>
+      <label class="field">Background
+        <select id="f-bg">
+          <option value="dark">Dark</option>
+          <option value="black">Black</option>
+          <option value="green">Green screen (chroma key)</option>
+          <option value="transparent">Transparent (browser source)</option>
+        </select>
+      </label>
+      <label class="field">Text size <b id="v-font">100%</b>
+        <input type="range" id="f-font" min="60" max="140" value="100">
+      </label>
+      <label class="check"><input type="checkbox" id="f-show-tr" checked> Show translation name</label>
+    </div>
+
+    <footer class="dlg-foot">
+      <button class="btn btn-primary" value="save" id="btn-save">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<script type="module" src="../assets/js/app.js"></script>
+</body>
+</html>
