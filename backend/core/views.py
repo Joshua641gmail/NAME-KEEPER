@@ -26,7 +26,7 @@ def _me(user):
     plan = quota.plan_for(user)
     return {
         "email": user.email,
-        "plan": {"slug": plan.slug, "name": plan.name, "dailyAiRequests": plan.daily_ai_requests, "allowContext": plan.allow_context},
+        "plan": {"slug": plan.slug, "name": plan.name, "dailyAiRequests": plan.daily_ai_requests, "allowContext": plan.allow_context, "allowSpeech": plan.allow_speech},
         "usage": {"usedToday": quota.used_today(user), "resetsInSeconds": quota.seconds_until_reset()},
     }
 
@@ -163,6 +163,25 @@ def context_suggestions(request):
 
 
 @api_view(["POST"])
+@throttle_classes([AIThrottle])
 def speech_token(request):
-    # Planned: mint a short-lived Deepgram key server-side so no speech key lives in the browser.
-    raise APIProblem(501, "not_implemented", "Server-issued speech tokens are not built yet. Use your own Deepgram key in the app.")
+    """Mint a short-lived Deepgram token. The real key stays on the server; the browser only gets a token that expires in minutes."""
+    import json
+
+    plan = quota.plan_for(request.user)
+    if not settings.DEEPGRAM_API_KEY:
+        raise APIProblem(503, "speech_unavailable", "Live listening is not configured on the server.", retry_after=300)
+    quota.consume_speech(request.user, plan)
+    status, text, _ = ai.http_post(
+        "https://api.deepgram.com/v1/auth/grant",
+        {"Content-Type": "application/json", "Authorization": f"Token {settings.DEEPGRAM_API_KEY}"},
+        json.dumps({"ttl_seconds": settings.SPEECH_TOKEN_TTL_SECONDS}),
+        settings.PROVIDER_TIMEOUT_SECONDS,
+    )
+    try:
+        data = json.loads(text) if status == 200 else {}
+        token = data["access_token"]
+    except (ValueError, KeyError, TypeError):
+        quota.refund(request.user, "speech")
+        raise APIProblem(503, "speech_unavailable", "Live listening is temporarily unavailable.", retry_after=30)
+    return Response({"token": token, "expiresIn": int(data.get("expires_in") or settings.SPEECH_TOKEN_TTL_SECONDS)})

@@ -10,6 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPANY = "ScriptureAI"                       # replace with your registered company name when you have one
+import os
+APP_URL = os.environ.get("APP_URL", "https://app.your-domain.example")  # where the React app is deployed (set as a GitHub variable)
 CONTACT_EMAIL = "hello@your-domain.example"   # replace with a real address before publishing
 SITE_DESC = "Software that listens to live speech and puts the right thing on the screen. First product: ScriptureAI for churches."
 
@@ -109,7 +111,7 @@ def page(slug, title, desc, body, extra_head=""):
     <ul class="navlist">
 {nav_html(active)}
     </ul>
-    <div class="nav-cta"><a class="btn btn-line" href="app/">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
+    <div class="nav-cta"><a class="btn btn-line" href="{APP_URL}">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
   </nav>
 </header>
 <main id="main">
@@ -228,8 +230,8 @@ PAGES["products"] = (
       <h3>Good to know</h3>
       <dl>
         <dt>Works with</dt><dd>A modern browser, a microphone, internet</dd>
-        <dt>Speech</dt><dd>Deepgram, using your own key today</dd>
-        <dt>AI</dt><dd>Gemini, Groq, OpenRouter, DeepSeek or any compatible service</dd>
+        <dt>Account</dt><dd>Live listening and the AI helper come with a paid plan. The sample sermon needs no account.</dd>
+        <dt>Keys</dt><dd>You never enter an API key. Speech and AI run through our server.</dd>
         <dt>Not yet tested</dt><dd>Long real-sermon runs and audio-interface input in a live hall</dd>
       </dl>
     </aside>
@@ -321,10 +323,10 @@ PAGES["security"] = (
     head("Security and trust", "What we protect, how, and what we still have to build.")
     + """<section class="block">
   <dl class="setup">
-    <div><dt>Provider keys</dt><dd>In the managed service, AI provider keys live only on the server, encrypted at rest, and are never sent to the browser or returned by any API. Changing a key is an admin action that takes effect immediately.</dd></div>
-    <div><dt>Your keys in the prototype</dt><dd>If you bring your own keys, they stay in your browser and go straight to the provider. They are not encrypted there, so use keys you can revoke and set spending limits.</dd></div>
+    <div><dt>Provider keys</dt><dd>Speech and AI keys are stored as server secrets. They are never in the website, never in the app, and never returned by any API. You are never asked for a key.</dd></div>
+    <div><dt>Listening</dt><dd>When you start listening, the app asks our server for a speech token that expires within minutes. It never receives the real key.</dd></div>
     <div><dt>Sermon text</dt><dd>The managed service logs request metadata (time, provider, delay, result count) and does not store transcript text. Transcript text is sent to the AI provider you or we choose when it is asked about a verse, so provider data terms apply.</dd></div>
-    <div><dt>Audio</dt><dd>Audio goes from the browser to the speech service. It does not pass through our servers.</dd></div>
+    <div><dt>Audio</dt><dd>Audio goes from the browser straight to the speech service using that short-lived token. It does not pass through our servers.</dd></div>
     <div><dt>Account access</dt><dd>Revocable per-user tokens, rate limits on sign-in and AI requests, and explicit cross-origin rules with no wildcards.</dd></div>
     <div><dt>What appears on screen</dt><dd>Only Bible text from the database. The AI cannot write or alter verse text, and invented references are discarded.</dd></div>
     <div><dt>Licensing</dt><dd>Only public-domain Scripture is bundled. Other translations are added only with the publisher's permission.</dd></div>
@@ -387,8 +389,8 @@ PAGES["terms"] = (
   {DRAFT}
   <h2>Prototype status</h2>
   <p>ScriptureAI is prototype software provided as is. It can display the wrong verse or miss one. Your team is responsible for what is shown to your audience.</p>
-  <h2>Your keys and accounts</h2>
-  <p>Keep your credentials secure. You are responsible for charges by providers whose keys you supply.</p>
+  <h2>Your account</h2>
+  <p>Keep your password secure and tell us if you think someone else has used your account.</p>
   <h2>Scripture text</h2>
   <p>The included King James Version is in the public domain. If you add another translation you are responsible for holding the rights to display it.</p>
   <h2>Plans</h2>

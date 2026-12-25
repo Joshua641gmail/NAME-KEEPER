@@ -1,44 +1,19 @@
-from django import forms
 from django.contrib import admin, messages
 
 from . import ai
 from .models import AIRequestLog, Plan, ProviderConfig, Subscription, UsageDay
 
 
-class ProviderConfigForm(forms.ModelForm):
-    new_api_key = forms.CharField(
-        required=False,
-        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
-        label="API key",
-        help_text="Paste a new key to set or replace it. Stored encrypted. It is never shown again; leave blank to keep the current key.",
-    )
-
-    class Meta:
-        model = ProviderConfig
-        fields = ["name", "kind", "base_url", "model", "new_api_key", "env_key_name", "priority", "enabled", "plans"]
-
-    def save(self, commit=True):
-        obj = super().save(commit=False)
-        key = self.cleaned_data.get("new_api_key")
-        if key:
-            obj.set_api_key(key)
-        if commit:
-            obj.save()
-            self.save_m2m()
-        return obj
-
-
 @admin.register(ProviderConfig)
 class ProviderConfigAdmin(admin.ModelAdmin):
-    form = ProviderConfigForm
-    list_display = ("name", "kind", "model", "priority", "enabled", "key_status", "last_ok_at", "last_error")
+    list_display = ("name", "kind", "model", "env_key_name", "priority", "enabled", "key_status", "last_ok_at", "last_error")
     list_editable = ("priority", "enabled")
     readonly_fields = ("last_error", "last_ok_at")
     actions = ["send_test_request"]
 
     @admin.display(description="Key")
     def key_status(self, obj):
-        return "set" if obj.has_key else "missing"
+        return "found in environment" if obj.has_key else "MISSING: add the secret"
 
     @admin.action(description="Send a test request (uses a few tokens)")
     def send_test_request(self, request, queryset):
@@ -52,8 +27,8 @@ class ProviderConfigAdmin(admin.ModelAdmin):
 
 @admin.register(Plan)
 class PlanAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "daily_ai_requests", "allow_context", "is_default", "price_note", "active")
-    list_editable = ("daily_ai_requests", "allow_context", "is_default", "active")
+    list_display = ("name", "slug", "daily_ai_requests", "allow_context", "allow_speech", "is_default", "price_note", "active")
+    list_editable = ("daily_ai_requests", "allow_context", "allow_speech", "is_default", "active")
     prepopulated_fields = {"slug": ("name",)}
 
 

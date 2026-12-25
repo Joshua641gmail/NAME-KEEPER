@@ -30,4 +30,5 @@ export const api = {
   register: (email, password) => call("/auth/register", { method: "POST", body: { email, password } }),
   logout: (token) => call("/auth/logout", { method: "POST", token }),
   me: (token) => call("/me", { token }),
+  speechToken: (token) => call("/v1/speech-token", { method: "POST", body: {}, token }),
 };

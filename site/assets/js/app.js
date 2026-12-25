@@ -4,10 +4,6 @@ import { VerseSearch } from "./bible/search.js";
 import { findReferences } from "./bible/refparser.js";
 import { Matcher } from "./matcher.js";
 import { RollingTranscript } from "./transcript.js";
-import { DeepgramStream } from "./speech.js";
-import { GeminiProvider } from "./ai/gemini.js";
-import { OpenAICompatibleProvider, OPENAI_COMPATIBLE_PRESETS } from "./ai/openai-compatible.js";
-import { BackendProvider } from "./ai/backend.js";
 import { openChannel } from "./channel.js";
 import { store } from "./storage.js";
 import { ReadAlong } from "./follow.js";
@@ -50,12 +46,8 @@ const prefs = {
   bg: store.get("bg", "dark"),
   fontScale: store.get("fontScale", 1),
   showTranslation: store.get("showTranslation", true),
-  aiProvider: store.get("aiProvider", "none"),
-  aiModel: store.get("aiModel", ""),
-  aiUrl: store.get("aiUrl", ""),
   followMode: store.get("followMode", "auto"),
   contextMode: store.get("contextMode", "suggest"),
-  backendUrl: store.get("backendUrl", ""),
 };
 
 const channel = openChannel((m) => {
@@ -65,14 +57,8 @@ const channel = openChannel((m) => {
 
 // ---------- providers ----------
 function buildProvider() {
-  const key = store.get("aiKey", "") || "";
-  switch (prefs.aiProvider) {
-    case "gemini": return new GeminiProvider({ apiKey: key, model: prefs.aiModel });
-    case "groq": case "openrouter": case "deepseek": case "custom":
-      return new OpenAICompatibleProvider({ presetId: prefs.aiProvider, apiKey: key, baseUrl: prefs.aiUrl, model: prefs.aiModel });
-    case "backend": return new BackendProvider({ endpoint: prefs.backendUrl, token: store.get("backendToken", "") || "" });
-    default: return null;
-  }
+  // The public demo never calls an AI service and holds no keys. The sample sermon swaps in a built-in simulated helper.
+  return null;
 }
 let provider = buildProvider();
 
@@ -427,41 +413,12 @@ function stepVerse(ref, dir) {
 }
 
 // ---------- microphone ----------
-async function toggleMic() {
-  if (stream && micState !== "off" && micState !== "error") { stream.stop(); stream = null; return; }
-  const key = store.get("deepgramKey", "");
-  if (!key) { banner("Add your Deepgram key in Settings to start listening."); openSettings(); return; }
-  if (!DeepgramStream.supported()) { banner("This browser cannot capture audio. Use a current Chrome, Edge or Safari.", true); return; }
-  banner("");
-  stream = new DeepgramStream({
-    apiKey: key,
-    language: "en",
-    onTranscript,
-    onLevel: (l) => { $("meter-fill").style.width = Math.round(l * 100) + "%"; },
-    onStatus: ({ state, message }) => {
-      micState = state === "stopped" ? "off" : state;
-      $("btn-mic").setAttribute("aria-pressed", String(state === "live" || state === "reconnecting" || state === "connecting"));
-      $("mic-label").textContent = micState === "off" || micState === "error" ? "Start listening" : "Stop listening";
-      if (state === "error") banner(message, true);
-      else if (state === "reconnecting") banner(message);
-      else banner("");
-      refreshChips();
-      if (state === "live") renderTranscript(transcript.context());
-    },
-  });
-  try { await stream.start(); } catch { stream = null; }
+function toggleMic() {
+  banner("Live listening is in the full app. Log in to use your microphone, or press Sample sermon to see it work without one.");
 }
 
 // ---------- settings ----------
 function openSettings() {
-  $("f-dg-key").value = store.get("deepgramKey", "") || "";
-  $("f-ai-provider").value = prefs.aiProvider;
-  $("f-ai-key").value = store.get("aiKey", "") || "";
-  $("f-ai-model").value = prefs.aiModel;
-  $("f-ai-url").value = prefs.aiUrl;
-  $("f-backend-url").value = prefs.backendUrl;
-  $("f-backend-token").value = store.get("backendToken", "") || "";
-  $("f-remember").checked = store.hasPersistedSecrets();
   $("f-auto").value = Math.round(prefs.autoThreshold * 100);
   $("f-hold").value = Math.round(prefs.holdMs / 1000);
   $("f-use-ai").checked = prefs.useAI;
@@ -471,7 +428,6 @@ function openSettings() {
   $("f-bg").value = prefs.bg;
   $("f-font").value = Math.round(prefs.fontScale * 100);
   $("f-show-tr").checked = prefs.showTranslation;
-  $("test-result").textContent = "";
   syncSettingsLabels();
   $("settings").showModal();
 }
@@ -480,37 +436,10 @@ function syncSettingsLabels() {
   $("v-auto").textContent = $("f-auto").value + "%";
   $("v-hold").textContent = $("f-hold").value + " s";
   $("v-font").textContent = $("f-font").value + "%";
-  const p = $("f-ai-provider").value;
-  const show = (name, on) => document.querySelectorAll(`[data-for="${name}"]`).forEach((n) => { n.hidden = !on; });
-  show("key", p !== "none" && p !== "backend");
-  show("model", p !== "none" && p !== "backend");
-  show("url", p === "custom");
-  show("backend", p === "backend");
-  $("btn-test-ai").parentElement.hidden = p === "none";
-  const preset = OPENAI_COMPATIBLE_PRESETS[p];
-  $("f-ai-model").placeholder = p === "gemini" ? "gemini-3.5-flash-lite" : preset && preset.model ? preset.model : "model name";
-}
-
-function readProviderFromForm() {
-  const p = $("f-ai-provider").value;
-  const key = $("f-ai-key").value.trim();
-  const model = $("f-ai-model").value.trim();
-  if (p === "gemini") return new GeminiProvider({ apiKey: key, model });
-  if (p === "backend") return new BackendProvider({ endpoint: $("f-backend-url").value.trim(), token: $("f-backend-token").value.trim() });
-  if (p === "none") return null;
-  return new OpenAICompatibleProvider({ presetId: p, apiKey: key, baseUrl: $("f-ai-url").value.trim(), model });
 }
 
 function saveSettings() {
-  const remember = $("f-remember").checked;
-  store.set("deepgramKey", $("f-dg-key").value.trim(), { persistSecrets: remember });
-  store.set("aiKey", $("f-ai-key").value.trim(), { persistSecrets: remember });
-  store.set("backendToken", $("f-backend-token").value.trim(), { persistSecrets: remember });
   Object.assign(prefs, {
-    aiProvider: $("f-ai-provider").value,
-    aiModel: $("f-ai-model").value.trim(),
-    aiUrl: $("f-ai-url").value.trim(),
-    backendUrl: $("f-backend-url").value.trim(),
     autoThreshold: Number($("f-auto").value) / 100,
     holdMs: Number($("f-hold").value) * 1000,
     useAI: $("f-use-ai").checked,
@@ -521,25 +450,13 @@ function saveSettings() {
     fontScale: Number($("f-font").value) / 100,
     showTranslation: $("f-show-tr").checked,
   });
-  for (const k of ["aiProvider", "aiModel", "aiUrl", "backendUrl", "autoThreshold", "holdMs", "useAI", "followMode", "contextMode", "layout", "bg", "fontScale", "showTranslation"]) store.set(k, prefs[k]);
-  provider = buildProvider();
+  for (const k of ["autoThreshold", "holdMs", "useAI", "followMode", "contextMode", "layout", "bg", "fontScale", "showTranslation"]) store.set(k, prefs[k]);
   matcher.config.autoThreshold = prefs.autoThreshold;
   matcher.resetPause();
   sendConfig();
   updateFollowUI(null);
   renderContext();
   refreshChips();
-}
-
-async function testAI() {
-  const out = $("test-result");
-  const p = readProviderFromForm();
-  out.className = "test-result";
-  if (!p || !p.isConfigured()) { out.textContent = "Fill in the required fields first."; out.classList.add("bad"); return; }
-  out.textContent = "Testing…";
-  const r = await p.checkAvailability();
-  out.textContent = r.message;
-  out.classList.add(r.ok ? "ok" : "bad");
 }
 
 // ---------- sample sermon (simulated speech + AI, no keys) ----------
@@ -614,9 +531,7 @@ function wire() {
   $("settings-form").onsubmit = (e) => {
     if (e.submitter && e.submitter.value === "save") saveSettings();
   };
-  $("btn-test-ai").onclick = testAI;
-  $("btn-forget").onclick = () => { store.forgetSecrets(); $("f-dg-key").value = ""; $("f-ai-key").value = ""; $("f-backend-token").value = ""; $("f-remember").checked = false; };
-  for (const id of ["f-auto", "f-hold", "f-font", "f-ai-provider"]) $(id).oninput = syncSettingsLabels;
+  for (const id of ["f-auto", "f-hold", "f-font"]) $(id).oninput = syncSettingsLabels;
   document.querySelectorAll(".tab").forEach((t) => {
     t.onclick = () => {
       document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === t));

@@ -17,13 +17,6 @@ if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY is required when DEBUG is off")
     SECRET_KEY = "dev-only-insecure-secret-key-change-me"
 
-# Fernet key (urlsafe base64, 32 bytes). Generate: python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
-FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
-if not FIELD_ENCRYPTION_KEY:
-    if not DEBUG:
-        raise RuntimeError("FIELD_ENCRYPTION_KEY is required when DEBUG is off")
-    FIELD_ENCRYPTION_KEY = "ZGV2LW9ubHktZmVybmV0LWtleS1kby1ub3QtdXNlISE="  # dev only
-
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 INSTALLED_APPS = [
@@ -64,17 +57,34 @@ TEMPLATES = [{
     ]},
 }]
 
-if os.environ.get("DB_NAME"):
-    DATABASES = {"default": {
+# Database: Supabase Postgres via DATABASE_URL (use the pooled connection string from
+# Supabase > Project Settings > Database). Falls back to local SQLite for development.
+def _database():
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        return {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
+    from urllib.parse import unquote, urlparse
+
+    u = urlparse(url)
+    return {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ["DB_NAME"],
-        "USER": os.environ.get("DB_USER", ""),
-        "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-        "HOST": os.environ.get("DB_HOST", "localhost"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
-    }}
-else:
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+        "NAME": (u.path or "/postgres").lstrip("/") or "postgres",
+        "USER": unquote(u.username or ""),
+        "PASSWORD": unquote(u.password or ""),
+        "HOST": u.hostname or "",
+        "PORT": str(u.port or 5432),
+        "CONN_MAX_AGE": 0,  # Supabase's transaction pooler does not support persistent connections
+        "DISABLE_SERVER_SIDE_CURSORS": True,
+        "OPTIONS": {"sslmode": "require"},
+    }
+
+
+DATABASES = {"default": _database()}
+
+# Speech-to-text. The key is a server secret; browsers only ever receive a short-lived token.
+DEEPGRAM_API_KEY = os.environ.get("DEEPGRAM_API_KEY", "")
+SPEECH_TOKEN_TTL_SECONDS = int(os.environ.get("SPEECH_TOKEN_TTL_SECONDS", "120"))
+SPEECH_TOKENS_PER_DAY = int(os.environ.get("SPEECH_TOKENS_PER_DAY", "400"))
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},

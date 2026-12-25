@@ -53,3 +53,18 @@ def consume(user, plan: Plan, kind="ai"):
 
 def refund(user, kind="ai"):
     UsageDay.objects.filter(user=user, date=timezone.now().date(), kind=kind, count__gt=0).update(count=F("count") - 1)
+
+
+def consume_speech(user, plan: Plan):
+    """Count one speech-token request against a per-day cap (protects the speech provider bill)."""
+    from django.conf import settings
+
+    if not plan.allow_speech:
+        raise APIProblem(402, "plan_required", "Your plan does not include live listening. You can still type, search and use the sample sermon.")
+    today = timezone.now().date()
+    with transaction.atomic():
+        row, _ = UsageDay.objects.select_for_update().get_or_create(user=user, date=today, kind="speech")
+        if row.count >= settings.SPEECH_TOKENS_PER_DAY:
+            raise APIProblem(429, "daily_limit", "Too many listening sessions started today.", retry_after=seconds_until_reset())
+        row.count = F("count") + 1
+        row.save(update_fields=["count"])

@@ -2,8 +2,6 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-from . import crypto
-
 
 class Plan(models.Model):
     """A subscription plan. Edit limits in the admin; no deploy needed."""
@@ -12,6 +10,9 @@ class Plan(models.Model):
     name = models.CharField(max_length=60)
     daily_ai_requests = models.PositiveIntegerField(
         default=0, help_text="AI requests per user per UTC day. 0 means the plan has no AI access."
+    )
+    allow_speech = models.BooleanField(
+        default=False, help_text="Allow the server to issue short-lived speech-to-text tokens (the speech provider is paid per minute)."
     )
     allow_context = models.BooleanField(
         default=False, help_text="Allow sermon-context suggestions (they share the daily limit)."
@@ -44,7 +45,7 @@ class Subscription(models.Model):
 
 
 class ProviderConfig(models.Model):
-    """An AI provider the server may call. API keys are encrypted and can never be read back through the API."""
+    """An AI provider the server may call. Only the NAME of the secret is stored here; the key lives in server environment variables."""
 
     KIND_CHOICES = [("gemini", "Google Gemini"), ("openai_compatible", "OpenAI-compatible (Groq, OpenRouter, DeepSeek, custom)")]
 
@@ -52,8 +53,7 @@ class ProviderConfig(models.Model):
     kind = models.CharField(max_length=24, choices=KIND_CHOICES)
     base_url = models.URLField(blank=True, help_text="Gemini default: https://generativelanguage.googleapis.com/v1beta. OpenAI-compatible: e.g. https://api.groq.com/openai/v1")
     model = models.CharField(max_length=120, help_text="Model name as the provider spells it. Names change over time; check the provider's docs.")
-    api_key_encrypted = models.TextField(blank=True, editable=False)
-    env_key_name = models.CharField(max_length=80, blank=True, help_text="Optional: read the key from this environment variable instead of the database.")
+    env_key_name = models.CharField(max_length=80, help_text="Name of the server environment variable (a GitHub/host secret) that holds this provider's key, e.g. GROQ_API_KEY. The key itself is never stored in the database or shown anywhere.")
     priority = models.PositiveIntegerField(default=10, help_text="Lower numbers are tried first. If one fails the next is used.")
     enabled = models.BooleanField(default=True)
     plans = models.ManyToManyField(Plan, blank=True, related_name="providers", help_text="Leave empty to allow every plan.")
@@ -66,15 +66,10 @@ class ProviderConfig(models.Model):
     def __str__(self):
         return f"{self.name} ({self.model})"
 
-    def set_api_key(self, plain: str):
-        self.api_key_encrypted = crypto.encrypt(plain.strip())
-
     def get_api_key(self) -> str:
         import os
 
-        if self.env_key_name:
-            return os.environ.get(self.env_key_name, "")
-        return crypto.decrypt(self.api_key_encrypted)
+        return os.environ.get(self.env_key_name, "").strip() if self.env_key_name else ""
 
     @property
     def has_key(self):

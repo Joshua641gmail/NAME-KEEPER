@@ -15,7 +15,6 @@ Keep **speech and verse matching in the browser**, move **every paid or secret t
 | Read-along (next verse before it is recited) | yes | yes | yes |
 | AI paraphrase matching | no | yes, daily limit | higher limit |
 | Sermon-context suggestions | no | yes, shares the limit | higher limit, priority |
-| Bring your own AI key (BYOK) | optional, see below | optional | optional |
 | Multiple operators / churches | no | 1 church | multi-church |
 
 The numbers (daily requests, price) are **placeholders in the database**, edited from the admin dashboard. No pricing is proposed here because provider costs and your market are not yet known.
@@ -34,14 +33,14 @@ Browser (React console)                 Browser (projector.html)
                          Django + DRF (this repo: backend/)
                          ├─ accounts / token auth
                          ├─ plans, subscriptions, daily usage + quota
-                         ├─ ProviderConfig (admin-managed, keys encrypted)
+                         ├─ ProviderConfig (admin-managed; names a server secret, holds no key)
                          ├─ AI service: adapters + fallback order
                          └─ Postgres (SQLite in dev)
                                        ▼
                          Gemini / Groq / OpenRouter / DeepSeek / any OpenAI-compatible
 ```
 
-\* **Speech keys.** Deepgram currently needs a key in the browser. For a managed service you mint a short-lived Deepgram token on the server and give that to the browser (Deepgram supports temporary keys; check current docs). The skeleton leaves this as an endpoint stub (`/api/v1/speech-token`) that returns 501 until you add a Deepgram key in the admin and implement the call. Until then, speech stays BYOK in the browser.
+\* **Speech keys.** The Deepgram key is a server secret. `POST /api/v1/speech-token` mints a token that expires in about two minutes (paid plans only, capped per day) and the browser connects to Deepgram with that. Built and unit-tested; not yet run against the real service.
 
 ### Why this split
 - **Latency and cost:** most matches never leave the browser.
@@ -56,14 +55,14 @@ Django admin (the "dashboard") has a **Provider configs** table:
 |---|---|
 | name, kind | display name; `gemini` or `openai_compatible` (covers Groq, OpenRouter, DeepSeek, custom) |
 | base_url, model | endpoint and model, editable any time |
-| api_key | write-only in the admin, stored **encrypted** (Fernet), never shown again |
+| env_key_name | the NAME of the server secret (e.g. `GROQ_API_KEY`). The key itself lives only in the host's environment, set from GitHub secrets |
 | priority | lower number is tried first; failures fall through to the next enabled provider |
 | enabled | switch a provider off instantly |
 | plans | which plans may use it (e.g. cheap model for Basic, stronger for Pro) |
 
 Rotating a key = open the row, paste the new key, save. The next request uses it. A key can also come from an environment variable (`env_key_name`) if you prefer secrets in the host's secret store instead of the database.
 
-The encryption key itself (`FIELD_ENCRYPTION_KEY`) lives only in the server environment. Losing it makes stored provider keys unreadable, so back it up separately.
+Keys are rotated by editing the GitHub secret and re-running the backend deploy. Nothing key-like is in the database, so a database leak exposes no provider keys.
 
 ## 5. Quotas and metering
 
@@ -95,14 +94,14 @@ The static prototype stays as the public demo. The engine code (`bible`, `matche
 
 ## 8. Deployment sketch (untested here)
 
-- Backend: any host that runs Python and Postgres (Render, Railway, Fly.io, a VPS). Gunicorn behind HTTPS. Set `DEBUG=0`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` to your site only, `FIELD_ENCRYPTION_KEY`, `SECRET_KEY`, `DATABASE_URL`-style Postgres settings.
+- Backend: any host that runs Python and Postgres (Render, Railway, Fly.io, a VPS). Gunicorn behind HTTPS. Set `DEBUG=0`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` to your site only, `SECRET_KEY`, `DATABASE_URL` (Supabase pooled connection).
 - Frontend: static build of the React app on any static host or the same server.
 - Custom domain: `app.your-domain` (React), `api.your-domain` (Django).
-- Backups: nightly Postgres dump, and the encryption key stored separately.
+- Backups: Supabase's backups plus an occasional manual dump.
 
 ## 9. Security checklist
 
-- Provider keys: encrypted at rest, never returned by any API, never logged.
+- Provider keys: server environment only, never in the database, never returned by any API, never logged.
 - Tokens: revocable per user in the admin; rotate on password change.
 - CORS: explicit origin list, no wildcard.
 - Throttling: per-user and per-IP DRF throttles on auth and AI endpoints.

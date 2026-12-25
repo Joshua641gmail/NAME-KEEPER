@@ -1,0 +1,49 @@
+# Pushes your GitHub secrets to the backend host as runtime secrets, then deploys. Host: Fly.io (see backend/fly.toml).
+# Add these under Repository > Settings > Secrets and variables > Actions > Secrets:
+#   FLY_API_TOKEN, SECRET_KEY, DATABASE_URL, DEEPGRAM_API_KEY,
+#   GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, DEEPSEEK_API_KEY   (provider keys are optional; add the ones you use)
+# And these under Variables: ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS
+name: Deploy backend
+on:
+  push: { branches: [main], paths: ["backend/**", ".github/workflows/deploy-backend.yml"] }
+  workflow_dispatch:
+concurrency: { group: deploy-backend }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements.txt && python manage.py test
+        env: { DEBUG: "1" }
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Send secrets to the host (blank ones are skipped)
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          ALLOWED_HOSTS: ${{ vars.ALLOWED_HOSTS }}
+          CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS }}
+        run: |
+          : > /tmp/secrets.env
+          for name in SECRET_KEY DATABASE_URL DEEPGRAM_API_KEY GEMINI_API_KEY GROQ_API_KEY OPENROUTER_API_KEY DEEPSEEK_API_KEY ALLOWED_HOSTS CORS_ALLOWED_ORIGINS; do
+            value="${!name}"
+            if [ -n "$value" ]; then printf '%s=%s\n' "$name" "$value" >> /tmp/secrets.env; fi
+          done
+          flyctl secrets import --stage < /tmp/secrets.env
+          rm -f /tmp/secrets.env
+      - run: flyctl deploy --remote-only

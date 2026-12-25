@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { API } from "./api.js";
+import { API, api } from "./api.js";
 import { loadBible } from "./bibleData.js";
 import { formatRef, refKey } from "./engine/bible/bible.js";
 import { findReferences } from "./engine/bible/refparser.js";
@@ -51,7 +51,6 @@ export default function Console({ token, me, refreshMe, onLogout }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [micState, setMicState] = useState("off");
-  const [dgKey, setDgKey] = useState(() => { try { return sessionStorage.getItem("scriptureai.dg") || ""; } catch { return ""; } });
   const [notice, setNotice] = useState("");
   const [aiState, setAiState] = useState("");
 
@@ -206,11 +205,10 @@ export default function Console({ token, me, refreshMe, onLogout }) {
 
   const toggleMic = async () => {
     if (stream.current) { stream.current.stop(); stream.current = null; return; }
-    if (!dgKey) { setNotice("Paste your Deepgram key first. Server-issued speech keys are planned."); return; }
-    try { sessionStorage.setItem("scriptureai.dg", dgKey); } catch { /* ignore */ }
+    if (!me.plan.allowSpeech) { setNotice("Live listening is included in paid plans. You can still type what is said, search, and project verses."); return; }
     setNotice("");
     stream.current = new DeepgramStream({
-      apiKey: dgKey, language: "en", onTranscript,
+      getToken: async () => (await api.speechToken(token)).token, language: "en", onTranscript,
       onStatus: ({ state, message }) => { setMicState(state === "stopped" ? "off" : state); if (state === "error") { setNotice(message); stream.current = null; } },
     });
     try { await stream.current.start(); } catch { stream.current = null; }
@@ -264,7 +262,7 @@ export default function Console({ token, me, refreshMe, onLogout }) {
           {aiState && <span className="warn">{aiState}</span>}
         </div>
         <div className="row">
-          <button className="btn" onClick={() => window.open("/projector/index.html", "scriptureai-projector", "popup=yes,width=1280,height=720")}>Open projector</button>
+          <button className="btn" onClick={() => window.open(`${import.meta.env.BASE_URL}projector/index.html`, "scriptureai-projector", "popup=yes,width=1280,height=720")}>Open projector</button>
           <button className="btn ghost" onClick={onLogout}>Log out</button>
         </div>
       </header>
@@ -279,7 +277,7 @@ export default function Console({ token, me, refreshMe, onLogout }) {
               </div>
             </div>
             <div className="row">
-              <input type="password" placeholder="Deepgram key (kept for this tab)" value={dgKey} onChange={(e) => setDgKey(e.target.value)} aria-label="Deepgram key" />
+              <span className="muted grow">{me.plan.allowSpeech ? "Microphone listening is included in your plan." : "Live listening needs a paid plan."}</span>
               <button className={"btn " + (micState === "live" ? "live" : "")} onClick={toggleMic}>{mic}</button>
             </div>
             {notice && <p className="error" role="alert">{notice}</p>}

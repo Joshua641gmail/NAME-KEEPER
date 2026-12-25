@@ -27,7 +27,7 @@
 <li><a href="pricing.html">Pricing</a></li>
 <li class="has-menu"><a href="about.html">Company</a><button class="caret" aria-expanded="false" aria-label="Open Company menu"></button><ul class="menu"><li><a href="about.html"><b>About</b><span>Why we are building this</span></a></li><li><a href="security.html"><b>Security and trust</b><span>Keys, data and how answers are verified</span></a></li><li><a href="contact.html"><b>Contact</b><span>Talk to us</span></a></li></ul></li>
     </ul>
-    <div class="nav-cta"><a class="btn btn-line" href="app/">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
+    <div class="nav-cta"><a class="btn btn-line" href="https://app.your-domain.example">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
   </nav>
 </header>
 <main id="main">
@@ -38,10 +38,10 @@
   </div>
 </section><section class="block">
   <dl class="setup">
-    <div><dt>Provider keys</dt><dd>In the managed service, AI provider keys live only on the server, encrypted at rest, and are never sent to the browser or returned by any API. Changing a key is an admin action that takes effect immediately.</dd></div>
-    <div><dt>Your keys in the prototype</dt><dd>If you bring your own keys, they stay in your browser and go straight to the provider. They are not encrypted there, so use keys you can revoke and set spending limits.</dd></div>
+    <div><dt>Provider keys</dt><dd>Speech and AI keys are stored as server secrets. They are never in the website, never in the app, and never returned by any API. You are never asked for a key.</dd></div>
+    <div><dt>Listening</dt><dd>When you start listening, the app asks our server for a speech token that expires within minutes. It never receives the real key.</dd></div>
     <div><dt>Sermon text</dt><dd>The managed service logs request metadata (time, provider, delay, result count) and does not store transcript text. Transcript text is sent to the AI provider you or we choose when it is asked about a verse, so provider data terms apply.</dd></div>
-    <div><dt>Audio</dt><dd>Audio goes from the browser to the speech service. It does not pass through our servers.</dd></div>
+    <div><dt>Audio</dt><dd>Audio goes from the browser straight to the speech service using that short-lived token. It does not pass through our servers.</dd></div>
     <div><dt>Account access</dt><dd>Revocable per-user tokens, rate limits on sign-in and AI requests, and explicit cross-origin rules with no wildcards.</dd></div>
     <div><dt>What appears on screen</dt><dd>Only Bible text from the database. The AI cannot write or alter verse text, and invented references are discarded.</dd></div>
     <div><dt>Licensing</dt><dd>Only public-domain Scripture is bundled. Other translations are added only with the publisher's permission.</dd></div>

@@ -37,3 +37,4 @@ input[type=checkbox] { width: auto; }
 .vtext { grid-column: 1 / -1; color: #c9d0e0; font: 15px/1.4 var(--serif); margin: 0; } .vtext.big { font-size: 22px; } .reason { grid-column: 1 / -1; color: var(--muted); font-style: italic; font-size: 12.5px; }
 .acts { display: flex; gap: 6px; } .btn-row { text-align: left; cursor: pointer; color: inherit; font: inherit; width: 100%; grid-template-columns: 1fr; }
 .onscreen { min-height: 120px; padding: 14px; border-radius: 10px; background: #0a0f1c; border-left: 6px solid #f59e0b; } .onscreen .ref { color: #fbbf24; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.grow{flex:1;align-self:center;font-size:14px}

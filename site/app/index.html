@@ -61,7 +61,7 @@
       <div class="demo-note" id="demo-note" hidden></div>
 
       <div class="transcript" id="transcript" aria-live="off">
-        <span class="placeholder">The sermon will appear here as it is heard. Add your Deepgram key in Settings, then press Start listening.</span>
+        <span class="placeholder">The sermon will appear here as it is heard. Press Sample sermon to see it work. Live listening is in the full app: log in to use your microphone.</span>
       </div>
       <div class="hint-row">
         <span id="stat-line">Verses found: 0 · AI requests: 0</span>
@@ -84,7 +84,7 @@
         <span class="muted" id="context-state">Off</span>
       </div>
       <ul class="detected" id="context-list">
-        <li class="empty">Needs an AI helper (Settings). It follows the sermon's theme and suggests verses that fit the point being made, or that the preacher is heading towards.</li>
+        <li class="empty">Included in paid plans. It follows the sermon's theme and suggests verses that fit the point being made, or that the preacher is heading towards.</li>
       </ul>
     </article>
   </section>
@@ -159,62 +159,11 @@
     </header>
 
     <div class="tabs" role="tablist">
-      <button type="button" class="tab on" data-tab="keys" role="tab">Services</button>
-      <button type="button" class="tab" data-tab="matching" role="tab">Matching</button>
+      <button type="button" class="tab on" data-tab="matching" role="tab">Matching</button>
       <button type="button" class="tab" data-tab="display" role="tab">Projector display</button>
     </div>
 
-    <div class="tabpane" data-pane="keys">
-      <div class="notice">
-        Your keys are used directly from this browser. They stay on this device and are <b>never</b> sent to ScriptureAI or GitHub,
-        but anyone with access to this computer's browser could read them. Use keys you can revoke, ideally with spending limits.
-      </div>
-
-      <label class="field">Speech recognition key (Deepgram)
-        <input type="password" id="f-dg-key" placeholder="Paste key" autocomplete="off" spellcheck="false">
-      </label>
-
-      <label class="field">AI helper for paraphrases
-        <select id="f-ai-provider">
-          <option value="none">None (local matching only)</option>
-          <option value="gemini">Google Gemini</option>
-          <option value="groq">Groq</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="deepseek">DeepSeek</option>
-          <option value="custom">Custom (OpenAI-compatible)</option>
-          <option value="backend">ScriptureAI service (backend URL)</option>
-        </select>
-      </label>
-
-      <div id="ai-fields">
-        <label class="field" data-for="key">API key
-          <input type="password" id="f-ai-key" placeholder="Paste key" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="field" data-for="model">Model <small>(leave blank for the default)</small>
-          <input type="text" id="f-ai-model" placeholder="e.g. gemini-3.5-flash-lite" spellcheck="false">
-        </label>
-        <label class="field" data-for="url">Base URL
-          <input type="url" id="f-ai-url" placeholder="https://…/v1" spellcheck="false">
-        </label>
-        <label class="field" data-for="backend">Backend URL
-          <input type="url" id="f-backend-url" placeholder="https://api.example.com" spellcheck="false">
-        </label>
-        <label class="field" data-for="backend">Session token <small>(optional)</small>
-          <input type="password" id="f-backend-token" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="row-gap">
-          <button type="button" class="btn btn-sm" id="btn-test-ai">Test connection</button>
-          <span class="test-result" id="test-result"></span>
-        </div>
-      </div>
-
-      <label class="check"><input type="checkbox" id="f-remember"> Remember keys on this device <small>(otherwise they are forgotten when the tab closes)</small></label>
-      <div class="row-gap">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-forget">Forget all saved keys</button>
-      </div>
-    </div>
-
-    <div class="tabpane" data-pane="matching" hidden>
+    <div class="tabpane" data-pane="matching">
       <label class="field">Auto-project when confidence is at least <b id="v-auto">80%</b>
         <input type="range" id="f-auto" min="60" max="98" value="80">
       </label>

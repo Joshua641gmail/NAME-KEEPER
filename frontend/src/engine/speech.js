@@ -1,5 +1,6 @@
 // Deepgram live transcription over WebSocket, with keep-alive and automatic reconnect.
-// The browser sends audio straight to Deepgram using the user's own key (see docs/SECURITY.md).
+// The browser sends audio straight to Deepgram using a SHORT-LIVED token issued by our server.
+// The real Deepgram key never reaches the browser. A fresh token is requested on every (re)connect.
 
 const DG_URL = "wss://api.deepgram.com/v1/listen";
 const KEYTERMS = ["transgressions", "iniquities", "righteousness", "sanctification", "Romans", "Ephesians", "Corinthians", "Psalms",
@@ -7,7 +8,7 @@ const KEYTERMS = ["transgressions", "iniquities", "righteousness", "sanctificati
 
 export class DeepgramStream {
   /**
-   * @param {{apiKey:string, language:string, onTranscript:(t:{text:string,isFinal:boolean})=>void,
+   * @param {{getToken:()=>Promise<string>, language:string, onTranscript:(t:{text:string,isFinal:boolean})=>void,
    *          onStatus:(s:{state:"connecting"|"live"|"reconnecting"|"stopped"|"error", message:string})=>void,
    *          onLevel?:(level:number)=>void}} o
    */
@@ -55,9 +56,26 @@ export class DeepgramStream {
     return url;
   }
 
-  #connect() {
+  async #connect() {
     this.o.onStatus({ state: this.attempt ? "reconnecting" : "connecting", message: this.attempt ? "Reconnecting to speech service…" : "Connecting to speech service…" });
-    const ws = new WebSocket(this.#url(), ["token", this.o.apiKey]);
+    let token;
+    try {
+      token = await this.o.getToken();
+    } catch (e) {
+      // Plan or server problems are final; network blips retry.
+      if (e && (e.status === 402 || e.status === 429 || e.status === 503 || e.status === 401)) {
+        this.wanted = false;
+        this.#release();
+        this.o.onStatus({ state: "error", message: e.message });
+        return;
+      }
+      this.attempt++;
+      if (this.attempt >= 3) { this.wanted = false; this.#release(); this.o.onStatus({ state: "error", message: "Could not reach the ScriptureAI server." }); return; }
+      setTimeout(() => { if (this.wanted) this.#connect(); }, Math.min(8000, 800 * 2 ** this.attempt));
+      return;
+    }
+    if (!this.wanted) return;
+    const ws = new WebSocket(this.#url(), ["bearer", token]);
     this.ws = ws;
     let opened = false;
 
@@ -95,7 +113,7 @@ export class DeepgramStream {
         if (this.attempt >= 3) {
           this.wanted = false;
           this.#release();
-          this.o.onStatus({ state: "error", message: "Could not connect. Check the Deepgram key and your internet connection." });
+          this.o.onStatus({ state: "error", message: "Could not connect. Check your internet connection." });
           return;
         }
       } else {
