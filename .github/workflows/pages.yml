@@ -26,7 +26,7 @@ jobs:
       - name: Build React app under /console/
         working-directory: frontend
         env:
-          BASE_PATH: /console/
+          BASE_PATH: //${{ github.event.repository.name }}/console/
           VITE_API_URL: ${{ vars.API_URL }}
         run: npm ci && npm run build
       - name: Assemble
