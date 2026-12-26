@@ -1,0 +1,33 @@
+# fly.toml app configuration file generated for scriptureai-api on 2026-12-25T23:14:43Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+[deploy]
+  release_command = "sh -c 'python manage.py migrate --noinput && python manage.py seed_plans && python manage.py seed_providers'"
+
+app = 'scriptureai-api'
+primary_region = 'iad'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  DEBUG = '0'
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '20s'
+    path = '/api/v1/health'
+
+[[vm]]
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1

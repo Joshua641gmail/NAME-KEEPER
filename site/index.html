@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScriptureAI: software that puts the right words on the screen as people speak</title>
+<meta name="description" content="Software that listens to live speech and puts the right thing on the screen. First product: ScriptureAI for churches.">
+<meta property="og:title" content="ScriptureAI: software that puts the right words on the screen as people speak">
+<meta property="og:description" content="Software that listens to live speech and puts the right thing on the screen. First product: ScriptureAI for churches.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#141b3d">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="./" aria-label="ScriptureAI home"><img src="assets/icons/icon.svg" alt="" width="30" height="30"><span>ScriptureAI</span></a>
+  <button class="burger" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu"><i></i><i></i><i></i></button>
+  <nav id="primary-nav" aria-label="Main">
+    <ul class="navlist">
+<li class="has-menu"><a href="products.html">Products</a><button class="caret" aria-expanded="false" aria-label="Open Products menu"></button><ul class="menu"><li><a href="products.html#scriptureai"><b>ScriptureAI</b><span>Live Scripture projection for churches</span></a></li><li><a href="app/?demo=1"><b>Live demo</b><span>Play a sample sermon in your browser</span></a></li><li><a href="products.html#roadmap"><b>Roadmap</b><span>What is built, in progress and planned</span></a></li></ul></li>
+<li><a href="technology.html">Technology</a></li>
+<li><a href="pricing.html">Pricing</a></li>
+<li class="has-menu"><a href="about.html">Company</a><button class="caret" aria-expanded="false" aria-label="Open Company menu"></button><ul class="menu"><li><a href="about.html"><b>About</b><span>Why we are building this</span></a></li><li><a href="security.html"><b>Security and trust</b><span>Keys, data and how answers are verified</span></a></li><li><a href="contact.html"><b>Contact</b><span>Talk to us</span></a></li></ul></li>
+    </ul>
+    <div class="nav-cta"><a class="btn btn-line" href="https://app.your-domain.example">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
+  </nav>
+</header>
+<main id="main">
+<section class="hero">
+    <div class="hero-copy">
+      <h1>Put the verse on the screen while the preacher is still speaking.</h1>
+      <p class="lead">ScriptureAI listens to the sermon, finds the verse being quoted, read or built towards, checks it against the Bible, and sends it to your projector. Your media team stays in control.</p>
+      <div class="actions">
+        <a class="btn btn-solid btn-lg" href="app/?demo=1">Play the sample sermon</a>
+        <a class="btn btn-line btn-lg" href="app/">Open the app</a>
+      </div>
+      <p class="fine">Working prototype. It runs in your browser. The sample sermon needs no microphone and no keys.</p>
+    </div>
+
+    <figure class="booth" aria-label="Animated example of ScriptureAI">
+      <div class="ear" aria-live="off">
+        <span class="ear-label">Heard</span>
+        <p id="heard"></p>
+      </div>
+      <div class="screen" id="screen">
+        <div class="screen-ref" id="s-ref"></div>
+        <p class="screen-text" id="s-text"></p>
+      </div>
+      <figcaption id="s-cap"><i></i><span></span></figcaption>
+    </figure>
+  </section><section class="block" id="what">
+    <h2>Three things your media team no longer does by hand</h2>
+
+    <div class="row">
+      <div class="row-text">
+        <h3>Catches references and quotes</h3>
+        <p>"Turn with me to Romans eight twenty eight" is understood as spoken, numbers included. When the preacher quotes a verse without naming it, the app searches the Bible text on your computer first, so most matches cost nothing and arrive instantly.</p>
+      </div>
+      <div class="vis vis-quote" aria-hidden="true">
+        <p class="said">&hellip;for God so loved the world that he gave his only begotten Son&hellip;</p>
+        <div class="found"><b>John 3:16</b><span>Text match</span></div>
+      </div>
+    </div>
+
+    <div class="row flip">
+      <div class="row-text">
+        <h3>Reads along and stays one verse ahead</h3>
+        <p>While a verse is on screen, ScriptureAI hears how far the preacher has read. When they are almost done, the next verse is already up. If they carry on into the next verse, the screen follows. It stops at the end of the chapter.</p>
+      </div>
+      <div class="vis vis-follow" aria-hidden="true">
+        <div class="bar"><i></i></div>
+        <div class="follow-line"><b>Romans 8:28</b><span>read 80%</span></div>
+        <div class="follow-line next"><b>Romans 8:29</b><span>on screen next</span></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-text">
+        <h3>Follows the point of the sermon</h3>
+        <p>Beyond single quotes, the AI helper keeps track of what is being argued and suggests verses that truly fit, plus the one the sermon is heading towards. It only matches the idea being made, not a shared word. These suggestions wait for approval unless you turn on the experimental auto mode.</p>
+      </div>
+      <div class="vis vis-context" aria-hidden="true">
+        <div class="ctx"><b>1 Peter 5:7</b><span class="tag-now">Fits now</span><em>Speaker is talking about handing worries to God</em></div>
+        <div class="ctx"><b>Philippians 4:6</b><span class="tag-next">Likely next</span><em>Sermon is building towards prayer over anxiety</em></div>
+      </div>
+    </div>
+  </section><section class="trust" id="trust">
+    <div class="trust-inner">
+      <div class="trust-lead">
+        <h2>A wrong verse on a church screen is worse than a late one</h2>
+        <p>So the AI never writes the text you project. It can only name a verse, and every name is checked against a real Bible before anything is shown. Matches that are not clearly right wait for your team's approval instead of replacing what is on screen.</p>
+        <ul class="ticks">
+          <li>Only Bible text from the database is ever displayed</li>
+          <li>Auto and Preview modes, so the team chooses how much to trust it</li>
+          <li>A minimum hold time stops the screen flickering between verses</li>
+          <li>One key clears the screen. Arrow keys step verse by verse</li>
+        </ul>
+      </div>
+
+      <ol class="pipe" aria-label="How a verse is chosen">
+        <li><b>Spoken reference</b><span>Book, chapter and verse, including spoken numbers.</span></li>
+        <li><b>Bible search on your device</b><span>Finds quoted words across every verse. Free and instant.</span></li>
+        <li><b>AI helper, only when needed</b><span>Asked about paraphrases the first two steps are unsure of. Capped per minute.</span></li>
+        <li class="last"><b>Checked against the Bible</b><span>Invented or impossible references are thrown away.</span></li>
+      </ol>
+    </div>
+  </section><section class="block direction">
+  <h2>One product today. A wider platform is the direction.</h2>
+  <p class="sub">The hard part is not displaying text. It is listening to live, imperfect speech, deciding what is being referred to, and being right often enough that a person can trust it on stage. We are proving that on one demanding use first.</p>
+  <ol class="stages">
+    <li><b>Now</b><span>ScriptureAI for churches, as a working prototype you can try.</span></li>
+    <li><b>Next</b><span>Voice commands, corrections, better paraphrase matching, a managed AI service with plans.</span></li>
+    <li><b>Later</b><span>A general live-projection engine for other settings where speech should drive the screen. This is an aim, not a product.</span></li>
+  </ol>
+  <a class="btn btn-line" href="products.html#roadmap">See the roadmap</a>
+</section><section class="cta-band">
+  <div class="wrap">
+    <h2>See it work in one minute</h2>
+    <p>The sample sermon needs no microphone, no keys and no sign-up.</p>
+    <div class="actions"><a class="btn btn-gold btn-lg" href="app/?demo=1">Play the sample sermon</a><a class="btn btn-ghost-light btn-lg" href="contact.html">Talk to us</a></div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a class="logo" href="./"><img src="assets/icons/icon.svg" alt="" width="26" height="26"> ScriptureAI</a>
+      <p>Software that listens to live speech and puts the right thing on the screen.</p>
+    </div>
+    <div><h4>Product</h4><ul><li><a href="products.html#scriptureai">ScriptureAI</a></li><li><a href="app/?demo=1">Live demo</a></li><li><a href="products.html#roadmap">Roadmap</a></li><li><a href="pricing.html">Pricing</a></li></ul></div><div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="technology.html">Technology</a></li><li><a href="security.html">Security and trust</a></li><li><a href="contact.html">Contact</a></li></ul></div><div><h4>Legal</h4><ul><li><a href="privacy.html">Privacy (draft)</a></li><li><a href="terms.html">Terms (draft)</a></li></ul></div>
+  </div>
+  <div class="foot-base"><span>&copy; 2026 ScriptureAI. Prototype software. Bible text: King James Version, public domain.</span></div>
+</footer>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

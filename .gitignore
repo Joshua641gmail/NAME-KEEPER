@@ -1,9 +1,9 @@
-.DS_Store
-node_modules/
 .env
 .env.*
-*.key
-*.pem
-secrets*
-.dev.vars
-.wrangler/
+!.env.example
+*.sqlite3
+__pycache__/
+.venv/
+node_modules/
+dist/
+staticfiles/

@@ -1,98 +1,32 @@
 # ScriptureAI
 
-Live Scripture projection for churches. ScriptureAI listens to the sermon, works out which verse the preacher is
-quoting, paraphrasing or citing, checks it against a local Bible database, and puts the real verse text on the projector.
-
-Static site (HTML, CSS, vanilla JS modules). No build step. Runs on GitHub Pages.
-
-## What is in v0.1
-
-- **Operator console** (`index.html`): live transcript, mode switch (Auto / Preview), detected-verse queue with confidence, manual verse search, prev/next verse, history, settings.
-- **Projector window** (`projector.html`): separate window for the second screen. Lower-third or full-screen layout, dark / black / green-screen / transparent backgrounds, auto-fitting text. Double-click or press `F` for full screen.
-- **Hybrid matching** (`assets/js/matcher.js`):
-  1. spoken or typed references ("Romans eight twenty eight", "first John four four")
-  2. local text search over the whole Bible (free, instant, no AI)
-  3. optional AI helper for paraphrases, only when the first two are not confident, rate limited
-  4. every result verified against the Bible database; only database text is ever shown
-- **Swappable AI providers** (`assets/js/ai/`): Gemini, Groq, OpenRouter, DeepSeek, any OpenAI-compatible API, or your own backend.
-- **Speech**: Deepgram streaming with keep-alive and automatic reconnect.
-
-## Quick start (local)
-
-Browsers block ES modules and `fetch` on `file://`, so serve the folder:
-
-```bash
-cd scriptureai
-python3 -m http.server 8000      # or: npx serve .
-```
-
-Open http://localhost:8000 for the website; the console is `demo.html`. There **Settings → Services** and paste a Deepgram key. Press **Start listening**.
-Click **Open projector** and drag that window to the projector screen.
-
-No microphone handy? Open the browser console and type `scriptureai.feed("for God so loved the world that he gave his only begotten Son")`.
-
-## Deploy to GitHub Pages
-
-1. Create a repository on GitHub (e.g. `scriptureai`). Public is simplest; Pages on private repos needs a paid plan.
-2. Upload the contents of this folder (the files must be at the repository root, including the hidden `.nojekyll`). With git:
-   ```bash
-   git init && git add . && git commit -m "ScriptureAI v0.1"
-   git branch -M main
-   git remote add origin https://github.com/<you>/scriptureai.git
-   git push -u origin main
-   ```
-3. Repository **Settings → Pages → Build and deployment → Source: Deploy from a branch**, branch `main`, folder `/ (root)`, Save.
-4. After a minute the site is at `https://<you>.github.io/scriptureai/`. HTTPS is required for microphone access and GitHub Pages provides it.
-5. Custom domain later: Settings → Pages → Custom domain, plus a DNS record at your registrar.
-
-## Required services
-
-| Service | Needed for | Required? |
-|---|---|---|
-| Deepgram | speech-to-text | Yes, for live listening |
-| An AI provider (Gemini, Groq, …) | paraphrase matching | No. Local matching works without it |
-
-Check each provider's current free-tier limits and commercial terms yourself. Nothing here assumes a permanent free allowance.
-
-## Configuration strategy
-
-There is no config file with secrets, by design. Keys are typed into **Settings** and kept in `sessionStorage`
-(forgotten when the tab closes) unless you tick **Remember keys on this device**. Non-secret preferences use `localStorage`.
-See [docs/SECURITY.md](docs/SECURITY.md) for exactly what that does and does not protect.
-
-## Tests
-
-```bash
-node tests/matcher.test.mjs      # Node 18+, no dependencies, 31 checks
-```
-Manual and church-environment test plan: [tests/test-cases.md](tests/test-cases.md).
-
-## Bible translations and licensing
-
-Only the **King James Version** (public domain) is bundled. NKJV and NIV from the prototype were removed because
-the old approach asked an AI to recite the text from memory (unverified, possibly altered) and both are licensed.
-To add a translation, obtain it with permission, convert it to `chapters[book][chapter][verse]` JSON (see `assets/data/kjv.json`),
-and add an entry to `TRANSLATION_MANIFEST` in `assets/js/bible/bible.js`. Verse numbering must match the KJV/Protestant canon.
-
-## Known limitations
-
-- English only. The prototype's Russian mic mode was dropped: matching needs a Russian Bible and Russian book names.
-- Local search is strongest on KJV wording. Modern paraphrases rely on the AI helper. Embedding-based semantic search is designed for but **not yet built** ([roadmap](docs/DEVELOPMENT_ROADMAP.md)).
-- Keys live in the browser, which is not secure for anything you cannot revoke ([SECURITY](docs/SECURITY.md)).
-- The projector window and console must be in the same browser on the same computer (BroadcastChannel). Use OBS or a video capture of the projector window for remote screens.
-- Browser audio capture depends on the browser; test on the exact machine used in church.
-- Not yet tested with real sermon audio or live API keys. Those tests are in the test plan.
-
-## Layout
+Live Scripture projection for churches. It hears the preacher, finds the verse, checks it against the Bible, and sends it to the projector.
 
 ```
-index.html            operator console
-projector.html        projector output
-assets/css/           app.css, projector.css
-assets/js/            app.js, matcher.js, speech.js, transcript.js, channel.js, storage.js
-assets/js/ai/         provider.js (interface) gemini.js openai-compatible.js backend.js
-assets/js/bible/      bible.js refparser.js search.js
-assets/data/kjv.json  public-domain Bible
-docs/                 architecture, roadmap, API design, security, prototype analysis
-tests/                automated matcher tests, manual test plan
+backend/    Django + DRF API: accounts, plans, quotas, AI provider fallback, speech tokens   (Supabase Postgres)
+frontend/   React (Vite) operator console and projector window
+site/       Marketing site (static, generated by site/tools/build_site.py) + keyless sample-sermon demo
+supabase/   enable_rls.sql: locks the database away from Supabase's public REST API
+docs/       DEPLOYMENT.md (start here), PLATFORM_PLAN.md
+.github/    CI, Pages deploy, backend deploy (copies GitHub secrets to the host)
 ```
+
+## Keys
+No key is entered anywhere in the UI. All keys are GitHub Actions secrets copied to the backend host at deploy time.
+The browser receives only a login token and a speech token that expires in about two minutes. See `docs/DEPLOYMENT.md`.
+
+## How it works
+- The browser does speech handling, reference parsing, local Bible search, read-along and verification for free.
+- The backend adds AI for paraphrases and sermon context. It is only on paid plans (no free assistant), with daily limits you edit in the admin.
+- Every AI answer is checked against the Bible in the browser; only database text is ever displayed.
+- AI providers (Gemini, Groq, OpenRouter, DeepSeek or any OpenAI-compatible service) are rows in the Django admin: model, priority and on/off, with automatic fallback. Each row names the server secret holding its key.
+
+## Run tests
+```
+cd backend && DEBUG=1 python manage.py test          # 32 tests
+cd site && node tests/matcher.test.mjs && node tests/follow.test.mjs && node tests/context.test.mjs
+cd frontend && npm run build
+```
+
+## Status
+Backend tests and the browser demo pass. Not yet verified against real services: Deepgram tokens and live audio, any AI provider, Supabase, Fly, and the GitHub workflows. No payments are built; plans are assigned by hand in the admin. Only the King James Version is bundled (public domain).

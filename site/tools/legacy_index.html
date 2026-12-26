@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScriptureAI: Scripture on the screen as the preacher speaks</title>
+<meta name="description" content="ScriptureAI listens to the sermon, finds the verse being quoted or read, checks it against the Bible, and puts it on your projector. Try the demo in your browser.">
+<meta property="og:title" content="ScriptureAI: Scripture on the screen as the preacher speaks">
+<meta property="og:description" content="Live Scripture projection for churches. Hears references and quotes, reads along, and follows the point of the sermon.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#141b3d">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <a class="logo" href="./" aria-label="ScriptureAI home">
+    <img src="assets/icons/icon.svg" alt="" width="30" height="30">
+    <span>ScriptureAI</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#what">What it does</a>
+    <a href="#trust">Accuracy</a>
+    <a href="#setup">Setup</a>
+    <a href="#faq">Questions</a>
+    <a class="btn btn-solid" href="app/?demo=1">Try the demo</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Put the verse on the screen while the preacher is still speaking.</h1>
+      <p class="lead">ScriptureAI listens to the sermon, finds the verse being quoted, read or built towards, checks it against the Bible, and sends it to your projector. Your media team stays in control.</p>
+      <div class="actions">
+        <a class="btn btn-solid btn-lg" href="app/?demo=1">Play the sample sermon</a>
+        <a class="btn btn-line btn-lg" href="app/">Open the app</a>
+      </div>
+      <p class="fine">Working prototype. It runs in your browser. The sample sermon needs no microphone and no keys.</p>
+    </div>
+
+    <figure class="booth" aria-label="Animated example of ScriptureAI">
+      <div class="ear" aria-live="off">
+        <span class="ear-label">Heard</span>
+        <p id="heard"></p>
+      </div>
+      <div class="screen" id="screen">
+        <div class="screen-ref" id="s-ref"></div>
+        <p class="screen-text" id="s-text"></p>
+      </div>
+      <figcaption id="s-cap"><i></i><span></span></figcaption>
+    </figure>
+  </section>
+
+  <!-- WHAT IT DOES -->
+  <section class="block" id="what">
+    <h2>Three things your media team no longer does by hand</h2>
+
+    <div class="row">
+      <div class="row-text">
+        <h3>Catches references and quotes</h3>
+        <p>"Turn with me to Romans eight twenty eight" is understood as spoken, numbers included. When the preacher quotes a verse without naming it, the app searches the Bible text on your computer first, so most matches cost nothing and arrive instantly.</p>
+      </div>
+      <div class="vis vis-quote" aria-hidden="true">
+        <p class="said">&hellip;for God so loved the world that he gave his only begotten Son&hellip;</p>
+        <div class="found"><b>John 3:16</b><span>Text match</span></div>
+      </div>
+    </div>
+
+    <div class="row flip">
+      <div class="row-text">
+        <h3>Reads along and stays one verse ahead</h3>
+        <p>While a verse is on screen, ScriptureAI hears how far the preacher has read. When they are almost done, the next verse is already up. If they carry on into the next verse, the screen follows. It stops at the end of the chapter.</p>
+      </div>
+      <div class="vis vis-follow" aria-hidden="true">
+        <div class="bar"><i></i></div>
+        <div class="follow-line"><b>Romans 8:28</b><span>read 80%</span></div>
+        <div class="follow-line next"><b>Romans 8:29</b><span>on screen next</span></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-text">
+        <h3>Follows the point of the sermon</h3>
+        <p>Beyond single quotes, the AI helper keeps track of what is being argued and suggests verses that truly fit, plus the one the sermon is heading towards. It only matches the idea being made, not a shared word. These suggestions wait for approval unless you turn on the experimental auto mode.</p>
+      </div>
+      <div class="vis vis-context" aria-hidden="true">
+        <div class="ctx"><b>1 Peter 5:7</b><span class="tag-now">Fits now</span><em>Speaker is talking about handing worries to God</em></div>
+        <div class="ctx"><b>Philippians 4:6</b><span class="tag-next">Likely next</span><em>Sermon is building towards prayer over anxiety</em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST -->
+  <section class="trust" id="trust">
+    <div class="trust-inner">
+      <div class="trust-lead">
+        <h2>A wrong verse on a church screen is worse than a late one</h2>
+        <p>So the AI never writes the text you project. It can only name a verse, and every name is checked against a real Bible before anything is shown. Matches that are not clearly right wait for your team's approval instead of replacing what is on screen.</p>
+        <ul class="ticks">
+          <li>Only Bible text from the database is ever displayed</li>
+          <li>Auto and Preview modes, so the team chooses how much to trust it</li>
+          <li>A minimum hold time stops the screen flickering between verses</li>
+          <li>One key clears the screen. Arrow keys step verse by verse</li>
+        </ul>
+      </div>
+
+      <ol class="pipe" aria-label="How a verse is chosen">
+        <li><b>Spoken reference</b><span>Book, chapter and verse, including spoken numbers.</span></li>
+        <li><b>Bible search on your device</b><span>Finds quoted words across every verse. Free and instant.</span></li>
+        <li><b>AI helper, only when needed</b><span>Asked about paraphrases the first two steps are unsure of. Capped per minute.</span></li>
+        <li class="last"><b>Checked against the Bible</b><span>Invented or impossible references are thrown away.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- DEMO CTA -->
+  <section class="block demo" id="demo">
+    <h2>See it work in one minute</h2>
+    <p class="sub">The sample sermon plays simulated speech through the real app. Watch the screen move from verse to verse, catch a paraphrase, and fill the sermon-context list.</p>
+    <div class="paths">
+      <a class="path path-a" href="app/?demo=1">
+        <b>Play the sample sermon</b>
+        <span>No microphone, no keys, no sign-up.</span>
+      </a>
+      <a class="path" href="app/">
+        <b>Use it with a microphone</b>
+        <span>Bring your own speech and AI keys. They stay in your browser.</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="block" id="setup">
+    <h2>It runs in a browser tab and shows on the screen you already have</h2>
+    <dl class="setup">
+      <div><dt>Projector window</dt><dd>Open it, drag it to the projector or second screen, press F for full screen. Lower-third or full-screen layout, large text that resizes itself to fit.</dd></div>
+      <div><dt>Streaming and OBS</dt><dd>Green-screen and transparent backgrounds let you add the verse as an overlay on your livestream.</dd></div>
+      <div><dt>What you need</dt><dd>A computer with a modern browser, a microphone, and internet. Speech recognition uses a Deepgram key. The AI helper is optional and works with Gemini, Groq, OpenRouter, DeepSeek or any compatible service.</dd></div>
+      <div><dt>Translation</dt><dd>The King James Version is included. Other translations need their publisher's permission, so they are added only where licensed.</dd></div>
+    </dl>
+  </section>
+
+  <!-- PLANS -->
+  <section class="block plans" id="plans">
+    <h2>Free while it is a prototype</h2>
+    <p class="sub">Today you bring your own keys and pay the providers directly, if you use paid tiers at all. We plan managed plans where ScriptureAI supplies the AI, with usage limits. There are no prices yet.</p>
+    <a class="btn btn-line btn-lg" href="mailto:hello@your-domain.example?subject=ScriptureAI%20early%20access">Email us about early access</a>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block faq" id="faq">
+    <h2>Questions churches ask</h2>
+
+    <details>
+      <summary>Does it need the preacher to quote exactly?</summary>
+      <p>No. Exact quotes and spoken references are handled without AI. Paraphrases go to the AI helper, and the sermon-context list covers verses that fit the point being made. A prototype will miss some, which is why manual search and the arrow keys are always there.</p>
+    </details>
+    <details>
+      <summary>What happens when it is unsure?</summary>
+      <p>It does not guess on screen. Uncertain matches appear in a list with a confidence bar and wait for someone to press Project. In Auto mode only confident matches go straight up.</p>
+    </details>
+    <details>
+      <summary>Where does the audio go?</summary>
+      <p>Straight from the browser to the speech service you choose, using your own key. It does not pass through ScriptureAI. Transcript text may be sent to your chosen AI provider when it is asked about a verse. Check each provider's data terms.</p>
+    </details>
+    <details>
+      <summary>Can I use it without internet?</summary>
+      <p>Not for listening. Speech recognition and the AI helper are online services. Manual search and projection work from the loaded page.</p>
+    </details>
+    <details>
+      <summary>Other languages and translations?</summary>
+      <p>English with the King James Version today. More languages and licensed translations are on the roadmap, and each needs its own Bible text and book names.</p>
+    </details>
+    <details>
+      <summary>What does it cost to run?</summary>
+      <p>Local matching is free. Speech recognition and AI calls are billed by the providers you pick, and the app limits AI requests per minute. Check their current pricing and free allowances, which change.</p>
+    </details>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <span class="logo"><img src="assets/icons/icon.svg" alt="" width="24" height="24"> ScriptureAI</span>
+    <span>Prototype. Bible text: King James Version, public domain.</span>
+    <a href="app/?demo=1">Try the demo</a>
+  </div>
+</footer>
+
+<script src="assets/js/site.js"></script>
+</body>
+</html>

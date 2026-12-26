@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products: ScriptureAI and what comes next</title>
+<meta name="description" content="ScriptureAI live Scripture projection, plus the platform pieces being built around it.">
+<meta property="og:title" content="Products: ScriptureAI and what comes next">
+<meta property="og:description" content="ScriptureAI live Scripture projection, plus the platform pieces being built around it.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#141b3d">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="./" aria-label="ScriptureAI home"><img src="assets/icons/icon.svg" alt="" width="30" height="30"><span>ScriptureAI</span></a>
+  <button class="burger" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu"><i></i><i></i><i></i></button>
+  <nav id="primary-nav" aria-label="Main">
+    <ul class="navlist">
+<li class="has-menu"><a href="products.html" aria-current="page">Products</a><button class="caret" aria-expanded="false" aria-label="Open Products menu"></button><ul class="menu"><li><a href="products.html#scriptureai"><b>ScriptureAI</b><span>Live Scripture projection for churches</span></a></li><li><a href="app/?demo=1"><b>Live demo</b><span>Play a sample sermon in your browser</span></a></li><li><a href="products.html#roadmap"><b>Roadmap</b><span>What is built, in progress and planned</span></a></li></ul></li>
+<li><a href="technology.html">Technology</a></li>
+<li><a href="pricing.html">Pricing</a></li>
+<li class="has-menu"><a href="about.html">Company</a><button class="caret" aria-expanded="false" aria-label="Open Company menu"></button><ul class="menu"><li><a href="about.html"><b>About</b><span>Why we are building this</span></a></li><li><a href="security.html"><b>Security and trust</b><span>Keys, data and how answers are verified</span></a></li><li><a href="contact.html"><b>Contact</b><span>Talk to us</span></a></li></ul></li>
+    </ul>
+    <div class="nav-cta"><a class="btn btn-line" href="https://app.your-domain.example">Log in</a><a class="btn btn-solid" href="app/?demo=1">Try the demo</a></div>
+  </nav>
+</header>
+<main id="main">
+<section class="page-head">
+  <div class="wrap">
+    <h1>Products</h1>
+    <p class="lead">One product you can try today, and the pieces being built to support it.</p>
+  </div>
+</section><section class="block" id="scriptureai">
+  <div class="prod">
+    <div class="prod-main">
+      <span class="status s-live">Working prototype</span>
+      <h2>ScriptureAI</h2>
+      <p>Live Scripture projection for churches. It hears a spoken reference or quote, reads along as a verse is read, and follows the point of the sermon, then sends the checked verse to the projector window. The media team approves or overrides at any time.</p>
+      <ul class="ticks-dark">
+        <li>Operator console with Auto and Preview modes, a detected-verse queue and manual search</li>
+        <li>Separate projector window: lower-third or full screen, green-screen and transparent backgrounds for livestreams</li>
+        <li>Spoken references understood, including spoken numbers</li>
+        <li>Reads along and moves to the next verse as the preacher reads</li>
+        <li>Optional AI helper for paraphrases and sermon context, with verified references only</li>
+        <li>King James Version included</li>
+      </ul>
+      <div class="actions"><a class="btn btn-solid" href="app/?demo=1">Play the sample sermon</a><a class="btn btn-line" href="technology.html">How it works</a></div>
+    </div>
+    <aside class="prod-side">
+      <h3>Good to know</h3>
+      <dl>
+        <dt>Works with</dt><dd>A modern browser, a microphone, internet</dd>
+        <dt>Account</dt><dd>Live listening and the AI helper come with a paid plan. The sample sermon needs no account.</dd>
+        <dt>Keys</dt><dd>You never enter an API key. Speech and AI run through our server.</dd>
+        <dt>Not yet tested</dt><dd>Long real-sermon runs and audio-interface input in a live hall</dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+
+<section class="block" id="roadmap">
+  <h2>Roadmap</h2>
+  <p class="sub">Status is stated plainly. Nothing marked planned should be relied on yet, and dates are not promised.</p>
+  <ul class="roadmap">
+    <li><span class="status s-live">Built</span><div><b>Operator console, projector window, hybrid matching, read-along, sample sermon</b><p>In the prototype you can try now.</p></div></li>
+    <li><span class="status s-live">Built</span><div><b>Accounts, plans, quotas and an admin-managed AI provider service</b><p>Django and React skeleton, tested with a simulated provider. Not yet deployed or run with live provider keys.</p></div></li>
+    <li><span class="status s-wip">In progress</span><div><b>Accuracy measurement with real sermon recordings</b><p>The basis for tuning every threshold honestly.</p></div></li>
+    <li><span class="status s-plan">Planned</span><div><b>Voice commands and corrections</b><p>"Next verse", "previous verse", "show me John 3:16", and recovery when the preacher says "no, I meant verse 17".</p></div></li>
+    <li><span class="status s-plan">Planned</span><div><b>Audio-interface input</b><p>Pick a USB or line input with processing turned off, a level meter and a sound check.</p></div></li>
+    <li><span class="status s-plan">Planned</span><div><b>Meaning-based verse search and story context</b><p>Find paraphrased verses on the device, and link well-known Bible stories to their passages.</p></div></li>
+    <li><span class="status s-plan">Planned</span><div><b>Managed plans, payments, more translations and languages</b><p>Each translation needs its publisher's permission; each language needs its own Bible text.</p></div></li>
+    <li><span class="status s-idea">Exploring</span><div><b>A general live-projection engine for other settings</b><p>An aim that depends on how well the first product performs.</p></div></li>
+  </ul>
+</section>
+
+<section class="block">
+  <h2>For developers</h2>
+  <p class="sub">The matching service is designed as a small HTTP API (identify a verse, suggest verses for the sermon context) so other tools could use it later. It is documented in the repository and is not offered publicly yet.</p>
+</section><section class="cta-band">
+  <div class="wrap">
+    <h2>See it work in one minute</h2>
+    <p>The sample sermon needs no microphone, no keys and no sign-up.</p>
+    <div class="actions"><a class="btn btn-gold btn-lg" href="app/?demo=1">Play the sample sermon</a><a class="btn btn-ghost-light btn-lg" href="contact.html">Talk to us</a></div>
+  </div>
+</section>
+</main>
+<footer class="foot">
+  <div class="foot-grid">
+    <div class="foot-brand">
+      <a class="logo" href="./"><img src="assets/icons/icon.svg" alt="" width="26" height="26"> ScriptureAI</a>
+      <p>Software that listens to live speech and puts the right thing on the screen.</p>
+    </div>
+    <div><h4>Product</h4><ul><li><a href="products.html#scriptureai">ScriptureAI</a></li><li><a href="app/?demo=1">Live demo</a></li><li><a href="products.html#roadmap">Roadmap</a></li><li><a href="pricing.html">Pricing</a></li></ul></div><div><h4>Company</h4><ul><li><a href="about.html">About</a></li><li><a href="technology.html">Technology</a></li><li><a href="security.html">Security and trust</a></li><li><a href="contact.html">Contact</a></li></ul></div><div><h4>Legal</h4><ul><li><a href="privacy.html">Privacy (draft)</a></li><li><a href="terms.html">Terms (draft)</a></li></ul></div>
+  </div>
+  <div class="foot-base"><span>&copy; 2026 ScriptureAI. Prototype software. Bible text: King James Version, public domain.</span></div>
+</footer>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

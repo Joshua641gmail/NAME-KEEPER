@@ -1,0 +1,24 @@
+:root { --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif; --accent: #f2c35c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font-family: var(--serif); color: #fff; background: #0a0f1c; }
+body[data-bg="black"] { background: #000; }
+body[data-bg="green"] { background: #00b140; }
+body[data-bg="transparent"] { background: transparent; }
+
+#stage { position: fixed; inset: 0; display: flex; padding: 4vh 4vw; }
+body[data-layout="lower"] #stage { align-items: flex-end; justify-content: stretch; }
+body[data-layout="full"] #stage { align-items: center; justify-content: center; }
+
+#card { width: 100%; opacity: 0; transform: translateY(14px); transition: opacity .3s ease, transform .3s ease; }
+#card.visible { opacity: 1; transform: none; }
+body[data-layout="lower"] #card { background: rgba(10, 15, 28, .94); border-left: .6vw solid #f59e0b; border-radius: 1vw; padding: 2.4vh 2.6vw; box-shadow: 0 10px 40px rgba(0,0,0,.55); max-height: 70vh; display: flex; flex-direction: column; }
+body[data-layout="full"] #card { max-width: 90vw; max-height: 90vh; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+body[data-layout="full"][data-bg="green"] #card,
+body[data-layout="full"][data-bg="transparent"] #card { background: rgba(10, 15, 28, .94); border-radius: 1.2vw; padding: 4vh 4vw; }
+
+#ref { color: var(--accent); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; margin-bottom: 1.2vh; }
+#text { line-height: 1.38; font-weight: 500; overflow: hidden; }
+
+#fs-hint { position: fixed; top: 10px; right: 14px; font: 12px ui-sans-serif, system-ui, sans-serif; color: rgba(255,255,255,.55); background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 99px; transition: opacity 1s; pointer-events: none; }
+body.quiet #fs-hint, body.is-preview #fs-hint { opacity: 0; }
