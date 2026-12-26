@@ -182,6 +182,8 @@ def speech_token(request):
         data = json.loads(text) if status == 200 else {}
         token = data["access_token"]
     except (ValueError, KeyError, TypeError):
+        import logging
+        logging.getLogger(__name__).warning("deepgram grant failed: status=%s body=%s", status, (text or "")[:200])
         quota.refund(request.user, "speech")
         raise APIProblem(503, "speech_unavailable", "Live listening is temporarily unavailable.", retry_after=30)
     return Response({"token": token, "expiresIn": int(data.get("expires_in") or settings.SPEECH_TOKEN_TTL_SECONDS)})
