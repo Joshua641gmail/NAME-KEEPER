@@ -2,6 +2,8 @@
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
+[deploy]
+  release_command = "sh -c 'python manage.py migrate --noinput && python manage.py seed_plans && python manage.py seed_providers'"
 
 app = 'scriptureai-api'
 primary_region = 'iad'
